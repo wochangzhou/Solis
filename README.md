@@ -33,7 +33,13 @@ Avoid running other brightness boosters or utilities that continuously rewrite t
 
 ### Upstream updates
 
-Once a week, Solis checks [XDR Boost](https://github.com/raycast/extensions/tree/main/extensions/xdr-boost/swift/Sources/XDRBoostHelper). It accepts only recognized tuning changes within predefined limits, applied on the next boost. Other code changes require manual review. Solis never executes downloaded source code. See [credits and licenses](Upstream/NOTICE.md) and [upstream origin](Upstream/ORIGIN).
+Once a week, Solis checks [XDR Boost](https://github.com/raycast/extensions/tree/main/extensions/xdr-boost/swift/Sources/XDRBoostHelper). It accepts only recognized tuning changes within predefined limits, applied on the next boost. Other code changes require manual review. Solis never executes downloaded source code.
+
+### License
+
+Solis is licensed under the [MIT License](LICENSE). Copyright © 2026 wochangzhou.
+
+Solis uses the [XDR Boost Swift core](Upstream/ORIGIN) by Chris Messina. See the [third-party notices](Upstream/NOTICE.md) for the credits and MIT license terms for Headroom, xdr-lift and Illuminate.
 
 ## 简体中文
 
@@ -66,4 +72,10 @@ codesign --verify --strict build/Solis.app
 
 ### 上游更新
 
-Solis 每周检查一次 [XDR Boost](https://github.com/raycast/extensions/tree/main/extensions/xdr-boost/swift/Sources/XDRBoostHelper)。仅同步可识别且在预设范围内的参数变更，下次增亮时生效。其他代码变更需人工审核。Solis 不会执行下载的源码。详见[署名与许可](Upstream/NOTICE.md)及[上游来源](Upstream/ORIGIN)。
+Solis 每周检查一次 [XDR Boost](https://github.com/raycast/extensions/tree/main/extensions/xdr-boost/swift/Sources/XDRBoostHelper)。仅同步可识别且在预设范围内的参数变更，下次增亮时生效。其他代码变更需人工审核。Solis 不会执行下载的源码。
+
+### 开源许可
+
+Solis 采用 [MIT 许可证](LICENSE)。版权所有 © 2026 wochangzhou。
+
+Solis 使用了 Chris Messina 的 [XDR Boost Swift 核心代码](Upstream/ORIGIN)。Headroom、xdr-lift 和 Illuminate 的作者署名与 MIT 许可条款见[第三方声明](Upstream/NOTICE.md)。
