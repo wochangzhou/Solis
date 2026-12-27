@@ -1,9 +1,69 @@
-# Solis 1.3 · M3 Max 日用版
+# Solis
 
-登录后静默运行。双击 /Applications/Solis.app 打开设置，可暂停、恢复或退出。关闭设置窗口继续监听，登录启动由系统登录项管理。首次默认开启自动增亮，之后记住选择。
+[English](#english) · [简体中文](#简体中文)
 
-首次读到超过 5000 lux 后持续确认 1 秒，再渐进增亮。8000 lux 达到当前 Adaptive 上限，最高 1.667 倍。降至 5000 lux 或以下即开始回落，恢复原表后继续监听。确认时间是 Solis 的设计选择。
+## English
 
-## 上游维护
+Solis is a small macOS app that makes the built-in display of an M3 Max MacBook Pro easier to read outdoors. It runs in the background without a Dock or menu bar icon. macOS keeps control of the brightness slider.
 
-每周只检查 XDR Boost，按同一提交读取 Curve、Booster、EDRView。忽略空行和整行注释。仅允许同步 EDR 触发值 1.8–2、Gamma 2.1–2.3、安全系数 0.85–0.95、Adaptive 比例 0.50–0.65 和下降缓冲 0–3 秒。五项一起校验并保存至 xdrTuning1，下次增亮生效。超限或代码变化保留原配置并提醒，网络失败下周重试。不会运行下载的源码。
+**Version 1.3, build 5** was developed on macOS 27.3.1 (26C91). Solis relies on private CoreBrightness interfaces that may change with macOS updates. Compatibility with other models and system versions is unverified.
+
+### Build and install
+
+On a Mac with Xcode Command Line Tools installed, run these commands from the repository root.
+
+```sh
+bash build.sh
+codesign --verify --strict build/Solis.app
+```
+
+The build verifies the bundled upstream files and produces an ad hoc signed, unnotarized app. Quit any running copy before copying `build/Solis.app` to `/Applications`. Launch Solis and enable **Automatically adjust brightness** in macOS Displays settings. To start Solis at login, add it in System Settings → General → Login Items & Extensions.
+
+### Everyday use
+
+The settings window is in Chinese. Double-click Solis to open it. **自动增亮** toggles automatic boosting and remembers your choice. Closing the window keeps the app running. **退出 Solis** quits it.
+
+- Above 5,000 lux, Solis waits one second for confirmation. The target gain increases with ambient light up to 8,000 lux. At or below 5,000 lux, it starts fading back to normal.
+- Solis uses a small EDR window and a scaled copy of the RGB display transfer table. The estimated gain is capped at 1.667× and depends on current EDR headroom. The 1,000-nit limit is an estimate. Actual luminance, color accuracy and HDR highlight preservation are unverified.
+- Boosting requires an unmirrored built-in display, automatic brightness, sufficient display capacity, Low Power Mode off and a thermal state below serious. A brightness slider change can cause Solis to yield control until the light falls back to 5,000 lux or below.
+
+### Restore the display
+
+Avoid running other brightness boosters or utilities that continuously rewrite the display transfer table. Pause Solis before uninstalling. It checks the original table on restore and yields if another app has changed the table. If restoration cannot be confirmed after three attempts, Solis cancels the quit request and retries in the background. Once restoration succeeds, quit again.
+
+### Upstream updates
+
+Once a week, Solis checks [XDR Boost](https://github.com/raycast/extensions/tree/main/extensions/xdr-boost/swift/Sources/XDRBoostHelper). It accepts only recognized tuning changes within predefined limits, applied on the next boost. Other code changes require manual review. Solis never executes downloaded source code. See [credits and licenses](Upstream/NOTICE.md) and [upstream origin](Upstream/ORIGIN).
+
+## 简体中文
+
+Solis 是一款为 M3 Max MacBook Pro 内屏设计的 macOS 户外增亮工具。它在后台运行，不显示 Dock 或菜单栏图标，系统亮度滑块仍由 macOS 管理。
+
+**1.3 版，构建 5** 的开发环境为 macOS 27.3.1（26C91）。Solis 依赖私有 CoreBrightness 接口，系统更新后可能失效。其他机型和系统版本的兼容性尚未验证。
+
+### 构建与安装
+
+在已安装 Xcode 命令行工具的 Mac 上，进入仓库根目录执行以下命令。
+
+```sh
+bash build.sh
+codesign --verify --strict build/Solis.app
+```
+
+构建脚本会校验随附的上游文件，生成本机临时签名、未经公证的应用。先正常退出已运行的旧版，再将 `build/Solis.app` 复制到 `/Applications`。启动 Solis，并在 macOS 显示器设置中开启**自动调节亮度**。如需登录时启动，在系统设置 → 通用 → 登录项与扩展中添加 Solis。
+
+### 日常使用
+
+双击 Solis 打开设置。**自动增亮**开关会记住上次选择。关窗后继续监听，点击**退出 Solis** 结束运行。
+
+- 照度超过 5000 lux 并持续确认 1 秒后，目标增益随照度升高，达到 8000 lux 时取当前上限。照度降至 5000 lux 或以下时开始渐退。
+- Solis 使用微型 EDR 窗口和按比例放大的 RGB 显示色表副本。估算增益最高为 1.667 倍，受实时 EDR 余量限制。1000 nits 是估算上限，实际亮度、色准及 HDR 高光保留情况尚未经过光学验证。
+- 增亮要求内屏未镜像、系统自动亮度已开启、显示能力充足、低电量模式已关闭，且系统热状态低于严重级别。亮度滑块变化可能使 Solis 让出控制，直至照度回落至 5000 lux 或以下。
+
+### 恢复显示
+
+避免同时运行其他增亮程序或持续改写显示色表的工具。卸载前请先暂停增亮。Solis 会在恢复时校验原表，发现其他程序已改写色表时会让出控制。若退出时连续三次无法确认恢复，Solis 会取消退出并在后台重试。恢复成功后请再次退出。
+
+### 上游更新
+
+Solis 每周检查一次 [XDR Boost](https://github.com/raycast/extensions/tree/main/extensions/xdr-boost/swift/Sources/XDRBoostHelper)。仅同步可识别且在预设范围内的参数变更，下次增亮时生效。其他代码变更需人工审核。Solis 不会执行下载的源码。详见[署名与许可](Upstream/NOTICE.md)及[上游来源](Upstream/ORIGIN)。
