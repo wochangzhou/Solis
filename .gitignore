@@ -1,0 +1,5 @@
+.DS_Store
+/build/
+/build-stage.*/
+/Solis.zip
+/Tests/历史验收.md

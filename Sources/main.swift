@@ -1,0 +1,187 @@
+import Cocoa
+import ServiceManagement
+let app=NSApplication.shared
+final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
+    lazy var status=NSTextField(labelWithString:"")
+    lazy var toggle=NSButton(checkboxWithTitle:"自动增亮",target:nil,action:nil)
+    lazy var update=NSTextField(wrappingLabelWithString:"")
+    var settings:NSWindow?
+    var message:String?
+    var lux=Double.nan
+    var loginLaunch=false
+    let engine=Engine()
+    var enabled=false,blocked=false
+    var policy=Policy()
+    var adaptive=Adaptive()
+    var timer:Timer?
+    var previous=ProcessInfo.processInfo.systemUptime
+    var lastSlider=Double.nan
+    var pauses=Set<String>()
+    func detectLogin() {
+        let event=NSAppleEventManager.shared().currentAppleEvent
+        loginLaunch = loginLaunch || event?.paramDescriptor(forKeyword:AEKeyword(keyAELaunchedAsLogInItem)) != nil ||
+            event?.attributeDescriptor(forKeyword:AEKeyword(keyAELaunchedAsLogInItem)) != nil ||
+            event?.paramDescriptor(forKeyword:AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    }
+    func applicationWillFinishLaunching(_ notification:Notification){detectLogin()}
+    func applicationDidFinishLaunching(_ notification:Notification) {
+        detectLogin()
+        let install=CommandLine.arguments.contains("--install-silent")
+        if install && SMAppService.mainApp.status == .notRegistered {
+            do { try SMAppService.mainApp.register() }
+            catch { NSLog("Solis login registration: %@",error.localizedDescription) }
+        }
+        let ws=NSWorkspace.shared.notificationCenter
+        for (off,on) in [(NSWorkspace.willSleepNotification,NSWorkspace.didWakeNotification),(NSWorkspace.screensDidSleepNotification,NSWorkspace.screensDidWakeNotification),(NSWorkspace.sessionDidResignActiveNotification,NSWorkspace.sessionDidBecomeActiveNotification)]{
+            ws.addObserver(forName:off,object:nil,queue:.main){[weak self] _ in self?.pause(off.rawValue,true)}
+            ws.addObserver(forName:on,object:nil,queue:.main){[weak self] _ in self?.pause(off.rawValue,false)}
+        }
+        for (n,v) in [("com.apple.screenIsLocked",true),("com.apple.screenIsUnlocked",false)]{
+            DistributedNotificationCenter.default().addObserver(forName:.init(n),object:nil,queue:.main){[weak self] _ in self?.pause("lock",v)}
+        }
+        check()
+        Timer.scheduledTimer(withTimeInterval:3600,repeats:true){[weak self] _ in self?.check()}
+        enabled=UserDefaults.standard.object(forKey:"enabled") as? Bool ?? true
+        tick()
+        if !install && !loginLaunch { showSettings() }
+    }
+    func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows flag:Bool)->Bool {
+        showSettings()
+        return false
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {false}
+    func showSettings(){
+        if settings==nil {
+            let win=NSWindow(contentRect:NSRect(x:0,y:0,width:400,height:284),
+                             styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
+            win.title="Solis 设置";win.isReleasedWhenClosed=false
+            let body=win.contentView!
+            func put(_ v:NSView,_ y:Int,_ h:Int,_ x:Int=24,_ width:Int=352) {
+                v.frame=NSRect(x:x,y:y,width:width,height:h);body.addSubview(v)
+            }
+            let icon=NSImageView()
+            icon.image=NSApp.applicationIconImage;icon.imageScaling = .scaleProportionallyUpOrDown
+            put(icon,208,58,18,58)
+            let title=NSTextField(labelWithString:"内屏户外增亮")
+            title.font = .systemFont(ofSize:17,weight:.semibold)
+            put(title,238,23,86,295)
+            status.textColor = .secondaryLabelColor;put(status,216,20,86,295)
+            toggle.target=self;toggle.action=#selector(change);put(toggle,174,24)
+            let hint=NSTextField(labelWithString:"关闭窗口后继续在后台运行。双击 Solis 可再次打开。")
+            hint.font = .systemFont(ofSize:12);hint.textColor = .secondaryLabelColor;put(hint,148,19)
+            let line=NSBox();line.boxType = .separator;put(line,132,1)
+            let menu=NSPopUpButton(frame:.zero,pullsDown:true)
+            menu.addItem(withTitle:"上游记录")
+            let entry=NSMenuItem(title:"XDR Boost",action:#selector(history(_:)),keyEquivalent:"")
+            entry.target=self;entry.representedObject="raycast/extensions/main/"+XDR.path;menu.menu?.addItem(entry)
+            update.font = .systemFont(ofSize:12);put(update,76,41,24,235);put(menu,83,32,271,108)
+            let login=NSButton(title:"登录项设置…",target:self,action:#selector(loginSettings))
+            put(login,18,32,18,125)
+            let quitButton=NSButton(title:"退出 Solis",target:self,action:#selector(quit))
+            put(quitButton,18,32,270,110)
+            win.delegate=self;win.center();settings=win
+        }
+        refreshSettings()
+        NSApp.activate(ignoringOtherApps:true)
+        settings?.makeKeyAndOrderFront(nil)
+    }
+    func windowDidDeminiaturize(_ notification:Notification){refreshSettings()}
+    func refreshSettings(){
+        update.stringValue=UserDefaults.standard.string(forKey:"xdrSummary1") ?? "每周检查上游更新"
+        refreshStatus()
+    }
+    func refreshStatus(){
+        toggle.state=enabled ? .on:.off
+        status.stringValue=message ?? (engine.window == nil
+            ? String(format:"%.0f lux · 原生显示",lux)
+            : String(format:"%.0f lux · 估算 ×%.2f",lux,engine.gain))
+    }
+    @objc func loginSettings(){SMAppService.openSystemSettingsLoginItems()}
+    var showingSettings:Bool {settings?.isVisible == true && settings?.isMiniaturized == false}
+    func check(){Updates.check{[weak self] s in
+        if let self, self.showingSettings {self.update.stringValue=s}
+    }}
+    @objc func history(_ item:NSMenuItem){
+        guard let path=item.representedObject as? String else{return}
+        NSWorkspace.shared.open(URL(string:"https://github.com/"+path.replacingOccurrences(of:"/main/",with:"/commits/main/"))!)
+    }
+    func pause(_ key:String,_ flag:Bool){
+        if flag {pauses.insert(key)} else {pauses.remove(key)}
+        tick()
+    }
+    func schedule(_ delay:Double){
+        timer?.invalidate()
+        let t=Timer(timeInterval:delay,repeats:false){[weak self] _ in self?.tick()}
+        timer=t
+        RunLoop.main.add(t,forMode:.common)
+    }
+    func releaseBoost(){
+        adaptive=Adaptive()
+        policy=Policy()
+        if !engine.stop(){
+            blocked=true
+            message=engine.conflict ? "显示配置已改变，已让出控制" : "恢复待确认，正在重试"
+            if engine.base != nil {schedule(1)}
+        }
+    }
+    @objc func change(){
+        enabled.toggle();blocked=false
+        UserDefaults.standard.set(enabled,forKey:"enabled")
+        tick()
+    }
+
+    @objc func quit(){NSApp.terminate(nil)}
+    func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
+        timer?.invalidate()
+        for attempt in 0..<3 {
+            if attempt>0 {Thread.sleep(forTimeInterval:0.05)}
+            engine.stop()
+            if engine.base == nil {return .terminateNow} // Restored or another app took over.
+        }
+        blocked=true
+        message="恢复未确认，已取消退出，正在重试"
+        schedule(1)
+        if showingSettings {refreshStatus()}
+        return .terminateCancel
+    }
+    func tick(){
+        timer?.invalidate()
+        defer {if showingSettings {refreshStatus()}}
+        guard enabled,pauses.isEmpty else{message="已暂停";releaseBoost();return}
+        let now=ProcessInfo.processInfo.systemUptime
+        let dt=now-previous;previous=now
+        lux=reading("AggregatedLux")
+        guard lux.isFinite,lux>=0,lux<200000 else{
+            message="等待环境光读数";schedule(3);releaseBoost();return
+        }
+        if lux<=5000 {blocked=false}
+        message=nil
+        if engine.base != nil && engine.window==nil {releaseBoost();if engine.base==nil{schedule(2)};return}
+        if blocked {message="已让出控制 · 等待光线回落";schedule(2);return}
+        if dt>5 {policy=Policy()}
+        let goal=policy.target(lux,now)
+        if goal==1 && engine.base==nil {schedule(lux>5000 ? 0.5:2);return}
+        guard safe() else {message="系统限制 · 原生显示";schedule(2);releaseBoost();return}
+        let slider=reading("DisplayServicesBrightness")
+        guard slider.isFinite,engine.base==nil || abs(slider-lastSlider)<0.003 else{
+            blocked=true;schedule(2);releaseBoost();return
+        }
+        lastSlider=slider
+        if engine.base==nil {
+            guard engine.begin() else{blocked=true;message="内屏、色彩表或 EDR 不可用";schedule(2);return}
+            schedule(0.25);return
+        }
+        guard let (screen,id)=Solis.panel(),id==engine.id else {releaseBoost();schedule(2);return}
+        let headroom=screen.maximumExtendedDynamicRangeColorComponentValue
+        let target=bounded(adaptive.target(goal,headroom:headroom,now:now,tuning:engine.tuning))
+        let next=Policy.ramp(engine.gain,target,dt)
+        if next<=1 && goal<=1 {schedule(2);releaseBoost();return}
+        let old=engine.gain
+        guard engine.set(next) else {blocked=true;schedule(2);releaseBoost();return}
+        schedule(abs(engine.gain-old)>0.0001 ? 0.12:0.6)
+    }
+}
+if NSRunningApplication.runningApplications(withBundleIdentifier:"local.wochang.Solis").contains(where:{$0.processIdentifier != ProcessInfo.processInfo.processIdentifier}){exit(0)}
+let delegate=Controller()
+app.delegate=delegate
+app.run()
