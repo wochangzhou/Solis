@@ -1,11 +1,12 @@
 import Foundation
 
 struct Adaptive {
+    private static let share = 0.625
     private var limit = 1.0
     private var dip: Double?
     mutating func target(_ goal:Double, headroom:Double, now:Double, tuning:Tuning = Tuning()) -> Double {
         let raw = Curve.maxGain(strategy:"adaptive", profile:Curve.profile(name:"",builtIn:true),
-                                builtIn:true,headroom:headroom.isFinite ? headroom*(tuning.share/Curve.headroomShare):1,externalMax:1)
+                                builtIn:true,headroom:headroom.isFinite ? headroom*(Self.share/Curve.headroomShare):1,externalMax:1)
         let ceiling = min(raw,5.0/3)
         if ceiling >= limit {
             limit=ceiling

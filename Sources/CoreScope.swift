@@ -4,10 +4,9 @@ struct Tuning: Codable, Equatable {
     var trigger = 2.0
     var gamma = 2.2
     var safety = 0.95
-    var share = 0.6
     var grace = 2.0
     var valid: Bool {
-        (1.8...2.0).contains(trigger) && (2.1...2.3).contains(gamma) && (0.85...0.95).contains(safety) && (0.5...0.65).contains(share) && (0...3).contains(grace)
+        (1.8...2.0).contains(trigger) && (2.1...2.3).contains(gamma) && (0.85...0.95).contains(safety) && (0...3).contains(grace)
     }
     static var current: Tuning {
         guard let data = UserDefaults.standard.data(forKey:"xdrTuning1"),
@@ -24,9 +23,9 @@ enum XDR {
             s.components(separatedBy:.newlines).map{$0.trimmingCharacters(in:.whitespaces)}
                 .filter{!$0.isEmpty && !$0.hasPrefix("//")}
         }
-        let rules:[(String,String,WritableKeyPath<Tuning,Double>)] = [
+        let rules:[(String,String,WritableKeyPath<Tuning,Double>?)] = [
             ("static let encodingGamma = ","",\.gamma),
-            ("static let headroomShare = ","",\.share),
+            ("static let headroomShare = ","",nil),
             ("static let headroomSafety = ","",\.safety),
             ("private static let dipGrace: TimeInterval = ","",\.grace),
             ("if let v = EDRView(value: ",") { w.contentView = v }",\.trigger)
@@ -42,7 +41,8 @@ enum XDR {
                 let token=b.dropFirst(prefix.count).dropLast(suffix.count)
                 guard token.count<=12,token.allSatisfy({"0123456789.".contains($0)}),
                       let v=Double(token) else{return nil}
-                t[keyPath:key]=v
+                if let key {t[keyPath:key]=v}
+                else if !(0.5...0.65).contains(v) {return nil} // Validate upstream share without importing it.
             }
         }
         return t.valid ? t:nil
