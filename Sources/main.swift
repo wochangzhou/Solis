@@ -15,7 +15,6 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
     var adaptive=Adaptive()
     var timer:Timer?
     var previous=ProcessInfo.processInfo.systemUptime
-    var lastSlider=Double.nan
     var pauses=Set<String>()
     func detectLogin() {
         let event=NSAppleEventManager.shared().currentAppleEvent
@@ -162,11 +161,9 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
         let goal=policy.target(lux,now)
         if goal==1 && engine.base==nil {schedule(lux>5000 ? 0.5:2);return}
         guard safe() else {message="系统限制 · 原生显示";schedule(2);releaseBoost();return}
-        let slider=reading("DisplayServicesBrightness")
-        guard slider.isFinite,engine.base==nil || abs(slider-lastSlider)<0.003 else{
+        guard reading("DisplayServicesBrightness").isFinite else{
             blocked=true;schedule(2);releaseBoost();return
         }
-        lastSlider=slider
         if engine.base==nil {
             guard engine.begin() else{blocked=true;message="内屏、色彩表或 EDR 不可用";schedule(2);return}
             schedule(0.25);return
