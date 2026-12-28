@@ -2,6 +2,7 @@ import Cocoa
 import ServiceManagement
 let app=NSApplication.shared
 final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
+    lazy var metrics=NSTextField(labelWithString:"")
     lazy var status=NSTextField(labelWithString:"")
     lazy var toggle=NSButton(checkboxWithTitle:"自动增亮",target:nil,action:nil)
     lazy var update=NSTextField(wrappingLabelWithString:"")
@@ -51,7 +52,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {false}
     func showSettings(){
         if settings==nil {
-            let win=NSWindow(contentRect:NSRect(x:0,y:0,width:400,height:284),
+            let win=NSWindow(contentRect:NSRect(x:0,y:0,width:400,height:308),
                              styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
             win.title="Solis 设置";win.isReleasedWhenClosed=false
             let body=win.contentView!
@@ -60,11 +61,16 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
             }
             let icon=NSImageView()
             icon.image=NSApp.applicationIconImage;icon.imageScaling = .scaleProportionallyUpOrDown
-            put(icon,208,58,18,58)
+            put(icon,221,58,18,58)
             let title=NSTextField(labelWithString:"内屏户外增亮")
             title.font = .systemFont(ofSize:17,weight:.semibold)
-            put(title,238,23,86,295)
-            status.textColor = .secondaryLabelColor;put(status,216,20,86,295)
+            put(title,262,23,86,295)
+            status.font = .systemFont(ofSize:13,weight:.medium)
+            put(status,239,20,86,295)
+            metrics.font = .monospacedDigitSystemFont(ofSize:13,weight:.regular)
+            metrics.textColor = .secondaryLabelColor
+            metrics.toolTip="环境照度与估算 SDR 白亮度。亮度由系统背光读数乘以 Solis 增益得到。"
+            put(metrics,216,20,86,295)
             toggle.target=self;toggle.action=#selector(change);put(toggle,174,24)
             let hint=NSTextField(labelWithString:"关闭窗口后继续在后台运行。双击 Solis 可再次打开。")
             hint.font = .systemFont(ofSize:12);hint.textColor = .secondaryLabelColor;put(hint,148,19)
@@ -91,9 +97,17 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
     }
     func refreshStatus(){
         toggle.state=enabled ? .on:.off
-        status.stringValue=message ?? (engine.window == nil
-            ? String(format:"%.0f lux · 原生显示",lux)
-            : String(format:"%.0f lux · 估算 ×%.2f",lux,engine.gain))
+        let active=engine.gain>1 && message==nil
+        status.textColor=active ? .systemGreen : .labelColor
+        status.stringValue=message ?? (active
+            ? String(format:"已触发 · 正在增亮 ×%.2f",engine.gain)
+            : engine.window == nil ? "未触发 · 原生显示" : "等待增亮")
+        guard enabled,pauses.isEmpty,lux>=0,lux<200000 else {metrics.stringValue="";return}
+        let white=reading("NitsPhysical")*engine.gain
+        metrics.stringValue=String(format:"照度 %.0f lux",lux)
+        if white.isFinite,white>0,!blocked,!engine.conflict {
+            metrics.stringValue+=String(format:"   ·   估算 %.0f nits",white)
+        }
     }
     @objc func loginSettings(){SMAppService.openSystemSettingsLoginItems()}
     var showingSettings:Bool {settings?.isVisible == true && settings?.isMiniaturized == false}

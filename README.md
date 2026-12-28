@@ -6,7 +6,7 @@
 
 Solis is a small macOS app that makes the built-in display of an M3 Max MacBook Pro easier to read outdoors. It runs in the background without a Dock or menu bar icon. macOS keeps control of the brightness slider.
 
-**Version 1.3, build 7** was developed on macOS 27.3.1 (26C91). Solis relies on private CoreBrightness interfaces that may change with macOS updates. Compatibility with other models and system versions is unverified.
+**Version 1.3, build 8** was developed on macOS 27.3.1 (26C91). Solis relies on private CoreBrightness interfaces that may change with macOS updates. Compatibility with other models and system versions is unverified.
 
 ### Build and install
 
@@ -21,7 +21,7 @@ The build verifies the bundled upstream files and produces an ad hoc signed, unn
 
 ### Everyday use
 
-The settings window is in Chinese. Double-click Solis to open it. **自动增亮** toggles automatic boosting and remembers your choice. Closing the window keeps the app running. **退出 Solis** quits it.
+The settings window is in Chinese. Double-click Solis to open it. The status shows whether boosting is active, ambient light in lux and estimated SDR white in nits (system backlight reading × gain). **自动增亮** toggles automatic boosting and remembers your choice. Closing the window keeps the app running. **退出 Solis** quits it.
 
 - Above 5,000 lux, Solis waits one second for confirmation. The target gain increases with ambient light up to 8,000 lux. At or below 5,000 lux, it starts fading back to normal.
 - Solis uses a small EDR window and a scaled copy of the RGB display transfer table. The estimated gain is capped at 1.667× and depends on current EDR headroom. The 1,000-nit limit is an estimate. Actual luminance, color accuracy and HDR highlight preservation are unverified.
@@ -45,7 +45,7 @@ Solis uses the [XDR Boost Swift core](Upstream/ORIGIN) by Chris Messina. See the
 
 Solis 是一款为 M3 Max MacBook Pro 内屏设计的 macOS 户外增亮工具。它在后台运行，不显示 Dock 或菜单栏图标，系统亮度滑块仍由 macOS 管理。
 
-**1.3 版，构建 7** 的开发环境为 macOS 27.3.1（26C91）。Solis 依赖私有 CoreBrightness 接口，系统更新后可能失效。其他机型和系统版本的兼容性尚未验证。
+**1.3 版，构建 8** 的开发环境为 macOS 27.3.1（26C91）。Solis 依赖私有 CoreBrightness 接口，系统更新后可能失效。其他机型和系统版本的兼容性尚未验证。
 
 ### 构建与安装
 
@@ -60,7 +60,7 @@ codesign --verify --strict build/Solis.app
 
 ### 日常使用
 
-双击 Solis 打开设置。**自动增亮**开关会记住上次选择。关窗后继续监听，点击**退出 Solis** 结束运行。
+双击 Solis 打开设置。设置窗口顶部显示增亮状态、环境照度（lux）和估算 SDR 白亮度（系统背光读数 × 增益，单位为 nits）。**自动增亮**开关会记住上次选择。关窗后继续监听，点击**退出 Solis** 结束运行。
 
 - 照度超过 5000 lux 并持续确认 1 秒后，目标增益随照度升高，达到 8000 lux 时取当前上限。照度降至 5000 lux 或以下时开始渐退。
 - Solis 使用微型 EDR 窗口和按比例放大的 RGB 显示色表副本。估算增益最高为 1.667 倍，受实时 EDR 余量限制。1000 nits 是估算上限，实际亮度、色准及 HDR 高光保留情况尚未经过光学验证。
