@@ -314,7 +314,9 @@ let app = NSApplication.shared
             return
         }
         let headroom = screen.maximumExtendedDynamicRangeColorComponentValue
-        let target = min(sample.limit, adaptive.target(fraction, spec: spec, headroom: headroom, now: now))
+        let gain = adaptive.target(fraction, spec: spec, headroom: headroom, now: now,
+            cap: calibratedGain(base: base))
+        let target = min(sample.limit, gain)
         let next = Policy.ramp(engine.gain, target, dt)
         if next <= 1 && fraction == 0 {
             schedule(2)

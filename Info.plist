@@ -4,8 +4,8 @@
 <key>CFBundleName</key><string>Solis</string>
 <key>CFBundleIdentifier</key><string>local.wochang.Solis</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>21</string>
-<key>CFBundleShortVersionString</key><string>1.7</string>
+<key>CFBundleVersion</key><string>22</string>
+<key>CFBundleShortVersionString</key><string>1.8</string>
 <key>CFBundleIconFile</key><string>Solis.icns</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>

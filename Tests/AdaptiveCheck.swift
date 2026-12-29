@@ -4,7 +4,7 @@ import Foundation
     static func main() {
         var a = Adaptive()
         func check(_ h: Double, _ t: Double, _ g: Double, _ expected: Double) {
-            let got = a.target(g, spec: .sdr600, headroom: h, now: t)
+            let got = a.target(g, spec: .sdr600, headroom: h, now: t, cap: full)
             precondition(abs(got - expected) < 1e-8)
         }
         let full = 5.0 / 3
@@ -17,12 +17,12 @@ import Foundation
         check(1, 7, 0, 1)
         check(1, 9, 1, 1)
         for (spec, base, fullWhite) in [
-            (PanelSpec.sdr600, 600.0, 1000.0), (.sdr500, 500.0, 1000.0),
-            (.sdr600, 400.0, 2000.0 / 3), (.sdr500, 400.0, 800.0)
+            (PanelSpec.sdr600, 600.0, 765.2), (.sdr500, 500.0, 649.8666666667),
+            (.sdr600, 400.0, 534.5333333333), (.sdr500, 400.0, 534.5333333333)
         ] {
             var profile = Adaptive()
             for fraction in [0.0, 0.25, 0.5, 0.75, 1.0] {
-                let gain = profile.target(fraction, spec: spec, headroom: 1600 / base, now: fraction)
+                let gain = profile.target(fraction, spec: spec, headroom: 1600 / base, now: fraction, cap: calibratedGain(base: base))
                 let expected = base + fraction * (fullWhite - base)
                 precondition(abs(base * gain - expected) < 1e-8)
             }
