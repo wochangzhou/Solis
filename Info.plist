@@ -1,10 +1,11 @@
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>Solis</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleName</key><string>Solis</string>
 <key>CFBundleIdentifier</key><string>local.wochang.Solis</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>15</string>
-<key>CFBundleShortVersionString</key><string>1.4.1</string>
+<key>CFBundleVersion</key><string>16</string>
+<key>CFBundleShortVersionString</key><string>1.5</string>
 <key>CFBundleIconFile</key><string>Solis.icns</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>

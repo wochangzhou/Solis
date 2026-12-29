@@ -18,9 +18,9 @@ actor TableClient {
     private let output = Pipe()
     private let process = Process()
 
-    func start(_ id: ID) -> Bool {
+    func start(_ id: ID, spec: PanelSpec) -> Bool {
         process.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/SolisLUT")
-        process.arguments = [String(id)]
+        process.arguments = [String(id), String(spec.rawValue)]
         process.standardInput = input
         process.standardOutput = output
         do { try process.run() } catch { return false }
@@ -40,16 +40,18 @@ actor TableClient {
 @MainActor final class Engine {
     private var client: TableClient?
     var hasSession: Bool { client != nil }
+    private(set) var spec: PanelSpec?
     var id: ID = 0
     var window: NSWindow?
     var gain = 1.0
     var conflict = false
 
-    func begin() async -> Bool {
+    func begin(_ spec: PanelSpec) async -> Bool {
         guard client == nil, let (_, i) = panel() else { return false }
         let worker = TableClient()
-        guard await worker.start(i) else { return false }
+        guard await worker.start(i, spec: spec) else { return false }
         client = worker
+        self.spec = spec
         id = i
         conflict = false
         guard !Task.isCancelled, let (screen, current) = panel(), current == i,
@@ -62,10 +64,10 @@ actor TableClient {
         return true
     }
     func set(_ requested: Double) async -> Bool {
-        guard let client, let (screen, i) = panel(), i == id else { return false }
+        guard let client, let spec, let (screen, i) = panel(), i == id else { return false }
         let h = screen.maximumExtendedDynamicRangeColorComponentValue
         guard h.isFinite, h >= 1 else { return false }
-        let g = max(1, min(0.95 * h, requested, 5.0 / 3))
+        let g = max(1, min(spec.writeLimit(h), requested))
         let status = await client.send("\(g) \(h)")
         conflict = status == 2
         guard status == 1 else { return false }
@@ -81,6 +83,7 @@ actor TableClient {
         // A lost helper cannot certify ownership. Do not start a second writer.
         conflict = status != 1
         self.client = nil
+        spec = nil
         gain = 1
         return !conflict
     }

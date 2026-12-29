@@ -10,7 +10,7 @@ import Cocoa
     var peak=1.0, samples=0
     var live=false
     init?(){
-        guard let (screen,i)=panel(),let lut=LUT.read(i),safe(),reading("AggregatedLux")<5000 else{return nil}
+        guard let (screen,i)=panel(),let lut=LUT.read(i),eligiblePanel() == .sdr600,reading("AggregatedLux")<5000 else{return nil}
         original=lut;id=i
         print("P3",i,"capacity",lut.r.count,"potential",screen.maximumPotentialExtendedDynamicRangeColorComponentValue,"reference",screen.maximumReferenceExtendedDynamicRangeColorComponentValue,"slider",slider)
         print("sec,input,ALS,trigger,EDR,gain,LUTpeak,SDRrequest,slider,visible")

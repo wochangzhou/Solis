@@ -1,18 +1,20 @@
 import Foundation
 
-for n in 1...600 {
-    let b = Double(n)
-    var a = Adaptive()
-    var last = 1.0
-    for step in 0...30 {
-        let g = a.target(1 + Double(step) / 45, headroom: 1600 / b, now: Double(step))
-        precondition(g >= last && g <= 5.0 / 3 + 1e-12)
-        last = g
+for spec in PanelSpec.allCases {
+    for n in 1...spec.rawValue {
+        let b = Double(n)
+        var a = Adaptive()
+        var last = 1.0
+        for step in 0...30 {
+            let g = a.target(Double(step) / 30, spec: spec, headroom: 1600 / b, now: Double(step))
+            precondition(g >= last && g <= spec.maxGain + 1e-12)
+            last = g
+        }
+        precondition(abs(last - spec.maxGain) < 1e-9)
     }
-    precondition(abs(last - 5.0 / 3) < 1e-9)
 }
 for h in [1.01, 1.3, 1.6, 1.8, 2, 2.4, 8.0 / 3, 4, 8.102, 16, 512] {
-    for g in [1.001, 1.125, 1.4, 5.0 / 3] {
+    for g in [1.001, 1.125, 1.4, 5.0 / 3, 2] {
         let c = Shoulder(headroom: h, gain: g)!
         precondition(abs(pow(c.k, 2.2) - g) < 1e-10)
         precondition(abs(pow(c.k * c.knee, 2.2) - min(g / h, pow(0.99, 2.2))) < 1e-10)
@@ -27,4 +29,4 @@ for h in [1.01, 1.3, 1.6, 1.8, 2, 2.4, 8.0 / 3, 4, 8.102, 16, 512] {
         }
     }
 }
-print("600 ramps and 44 A curves OK")
+print("1100 ramps and 55 A curves OK")

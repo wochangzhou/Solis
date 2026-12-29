@@ -3,10 +3,15 @@ import Cocoa
 func testPolicy() {
     var p = Policy()
     precondition(
-        p.target(5000, 0) == 1 && p.target(9000, 1) == 1 && p.target(9000, 1.9) == 1
-            && p.target(100, 1.95) == 1)
-    precondition(p.target(6500, 5) == 1 && abs(p.target(6500, 6) - 4.0 / 3) < 0.001)
-    precondition(abs(p.target(8000, 10) - 5.0 / 3) < 0.001 && p.target(5000, 12) == 1)
+        p.fraction(5000, 0) == 0 && p.fraction(9000, 1) == 0 && p.fraction(9000, 1.9) == 0
+            && p.fraction(100, 1.95) == 0)
+    precondition(p.fraction(6500, 5) == 0 && abs(p.fraction(6500, 6) - 0.5) < 0.001)
+    precondition(abs(p.fraction(8000, 10) - 1) < 0.001 && p.fraction(5000, 12) == 0)
+    precondition(PanelSpec.match(sdr: 500, edr: 1600) == .sdr500)
+    precondition(PanelSpec.match(sdr: 600, edr: 1600) == .sdr600)
+    precondition(PanelSpec.match(sdr: 550, edr: 1600) == nil)
+    precondition(PanelSpec.match(sdr: 500, edr: 2000) == nil)
+    precondition(PanelSpec.match(sdr: .nan, edr: 1600) == nil)
     print("policy OK")
 }
 

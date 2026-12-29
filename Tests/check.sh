@@ -8,7 +8,7 @@ trap 'rm -rf "$tmp"' EXIT
 compiler=(swiftc -swift-version 5 -module-cache-path "$tmp/cache")
 "${compiler[@]}" -typecheck -module-name Solis -import-objc-header Sources/Sensor.h Sources/*.swift Upstream/{EDRView,Trigger}.swift
 check() {
-    "${compiler[@]}" "$@" -o "$tmp/check"
+    "${compiler[@]}" Sources/PanelSpec.swift "$@" -o "$tmp/check"
     "$tmp/check"
 }
 check Sources/Adaptive.swift Tests/AdaptiveCheck.swift
@@ -22,4 +22,7 @@ check Sources/Wake.swift Sources/Policy.swift Tests/Check.swift "$tmp/main.swift
 check Sources/{LUT,HDR}.swift Helper/Session.swift Tests/Recovery/main.swift
 printf '1.4 3\n' | "$tmp/check" --pipe >/dev/null
 printf '1.4 3\nstop\n' | "$tmp/check" --pipe >/dev/null
+printf '2 3.2\nstop\n' | "$tmp/check" --pipe --500 >/dev/null
+printf '2 3.2\n' | "$tmp/check" --pipe --reject >/dev/null
+printf '2 2\n' | "$tmp/check" --pipe --500 --reject >/dev/null
 echo 'In-memory LUT pipe EOF and normal stop OK'

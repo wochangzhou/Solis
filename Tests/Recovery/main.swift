@@ -23,8 +23,8 @@ let table = TableSession(
     })
 if CommandLine.arguments.contains("--pipe") {
     signal(SIGPIPE, SIG_IGN)
-    let status = serve(table) { true }
-    precondition(status == 0 && writes == 2 && current.matches(original))
+    let status = serve(table, spec: CommandLine.arguments.contains("--500") ? .sdr500 : .sdr600) { true }
+    precondition(status == 0 && writes == (CommandLine.arguments.contains("--reject") ? 0 : 2) && current.matches(original))
     exit(0)
 }
 delayed = 2
