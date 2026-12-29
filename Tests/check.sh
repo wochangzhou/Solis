@@ -19,3 +19,7 @@ testPolicy()
 testWake()
 SWIFT
 check Sources/Wake.swift Sources/Policy.swift Tests/Check.swift "$tmp/main.swift"
+check Sources/{LUT,HDR}.swift Helper/Session.swift Tests/Recovery/main.swift
+printf '1.4 3\n' | "$tmp/check" --pipe >/dev/null
+printf '1.4 3\nstop\n' | "$tmp/check" --pipe >/dev/null
+echo 'In-memory LUT pipe EOF and normal stop OK'

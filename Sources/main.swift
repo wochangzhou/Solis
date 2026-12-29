@@ -1,8 +1,9 @@
 import Cocoa
 import ServiceManagement
 
+signal(SIGPIPE, SIG_IGN)
 let app = NSApplication.shared
-final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
+@MainActor final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     lazy var metrics = NSTextField(labelWithString: "")
     lazy var status = NSTextField(labelWithString: "")
     lazy var toggle = NSButton(checkboxWithTitle: "自动增亮", target: nil, action: nil)
@@ -16,6 +17,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var adaptive = Adaptive()
     var idleSince: Double?
     var timer: Timer?
+    var cycle: Task<Void, Never>?
+    var quitting = false
+    var whiteBase = Double.nan
     var previous = ProcessInfo.processInfo.systemUptime
     var pauses = Set<String>()
     var wakeCheck: Timer?
@@ -43,15 +47,15 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
             (NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.sessionDidBecomeActiveNotification),
         ] {
             ws.addObserver(forName: off, object: nil, queue: .main) { [weak self] _ in
-                self?.pause(off.rawValue, true)
+                MainActor.assumeIsolated { self?.pause(off.rawValue, true) }
             }
             ws.addObserver(forName: on, object: nil, queue: .main) { [weak self] _ in
-                self?.pause(off.rawValue, false)
+                MainActor.assumeIsolated { self?.pause(off.rawValue, false) }
             }
         }
         for (n, v) in [("com.apple.screenIsLocked", true), ("com.apple.screenIsUnlocked", false)] {
             DistributedNotificationCenter.default().addObserver(forName: .init(n), object: nil, queue: .main)
-            { [weak self] _ in self?.pause("lock", v) }
+            { [weak self] _ in MainActor.assumeIsolated { self?.pause("lock", v) } }
         }
         enabled = UserDefaults.standard.object(forKey: "enabled") as? Bool ?? true
         tick()
@@ -121,7 +125,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
             metrics.stringValue = ""
             return
         }
-        let white = reading("NitsPhysical") * engine.gain
+        let white = whiteBase * engine.gain
         metrics.stringValue = String(format: "照度 %.0f lux", lux)
         if white.isFinite, white > 0, !blocked, !engine.conflict {
             metrics.stringValue += String(format: "   ·   估算 %.0f nits", white)
@@ -130,48 +134,58 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func loginSettings() { SMAppService.openSystemSettingsLoginItems() }
     var showingSettings: Bool { settings?.isVisible == true && settings?.isMiniaturized == false }
     func pause(_ key: String, _ flag: Bool) {
-        wakeCheck?.invalidate()
         if flag {
             pauses.insert(key)
         } else {
             pauses.remove(key)
-            if !pauses.isEmpty { verifyWake() }
         }
+        checkPause()
         tick()
     }
-    // A wake or unlock may arrive without every matching resume notification.
-    func verifyWake(retry: Bool = true) {
+    // A sparse fallback exists only while enabled and paused, including when
+    // every resume notification is lost. No light sensor reads while paused.
+    func checkPause() {
         wakeCheck?.invalidate()
-        wakeCheck = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
-            guard let self, !self.pauses.isEmpty else { return }
-            let session = CGSessionCopyCurrentDictionary() as? [String: Any]
-            let awake = Solis.panel().map { CGDisplayIsAsleep($0.1) == 0 } ?? false
-            if Wake.ready(session, awake: awake) {
-                self.pauses.removeAll()
-                self.tick()
-            } else if retry {
-                self.verifyWake(retry: false)
-            }
+        if enabled && !pauses.isEmpty { verifyWake() }
+    }
+    func verifyWake(delay: Double = 2) {
+        wakeCheck?.invalidate()
+        wakeCheck = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkSession() }
+        }
+    }
+    func checkSession() {
+        guard enabled, !pauses.isEmpty else { return }
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        let awake = Solis.panel().map { CGDisplayIsAsleep($0.1) == 0 } ?? false
+        if Wake.ready(session, awake: awake) {
+            self.pauses.removeAll()
+            self.tick()
+        } else if self.enabled {
+            self.verifyWake(delay: 30)
         }
     }
     func schedule(_ delay: Double) {
         timer?.invalidate()
-        let t = Timer(timeInterval: delay, repeats: false) { [weak self] _ in self?.tick() }
+        let t = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
         timer = t
         RunLoop.main.add(t, forMode: .common)
     }
-    func releaseBoost() {
+    func releaseBoost() async {
         idleSince = nil
         adaptive = Adaptive()
         policy = Policy()
-        if !engine.stop() {
+        if !(await engine.stop()) {
             if engine.conflict { blocked = true }
             message = engine.conflict ? "显示配置已改变，已让出控制" : "恢复待确认，正在重试"
-            if engine.base != nil { schedule(1) }
+            if engine.hasSession { schedule(1) }
         }
     }
     @objc func change() {
         enabled.toggle()
+        checkPause()
         blocked = false
         UserDefaults.standard.set(enabled, forKey: "enabled")
         tick()
@@ -179,43 +193,71 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc func quit() { NSApp.terminate(nil) }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        timer?.invalidate()
-        for attempt in 0..<3 {
-            if attempt > 0 { Thread.sleep(forTimeInterval: 0.05) }
-            engine.stop()
-            if engine.base == nil { return .terminateNow }  // Restored or another app took over.
-        }
-        blocked = true
-        message = "恢复未确认，已取消退出，正在重试"
-        schedule(1)
-        if showingSettings { refreshStatus() }
-        return .terminateCancel
+        quitting = true
+        tick()
+        return .terminateLater
     }
+
+    // Only one cycle can hold the display. Coalesce UI and power events during I/O.
     func tick() {
         timer?.invalidate()
-        defer { if showingSettings { refreshStatus() } }
+        if let cycle {
+            cycle.cancel()
+            return
+        }
+        cycle = Task { @MainActor in
+            if !Task.isCancelled && !quitting { await sample() }
+            let again = Task.isCancelled
+            if quitting {
+                timer?.invalidate()
+                for _ in 0..<3 {
+                    await engine.stop()
+                    if !engine.hasSession { break }
+                    try? await Task.sleep(nanoseconds: 50_000_000)
+                }
+                if engine.hasSession {
+                    blocked = true
+                    message = "恢复未确认，已取消退出，正在重试"
+                    schedule(1)
+                }
+                quitting = false
+                cycle = nil
+                if showingSettings { refreshStatus() }
+                NSApp.reply(toApplicationShouldTerminate: !engine.hasSession)
+                return
+            }
+            cycle = nil
+            if again { tick() } else if showingSettings { refreshStatus() }
+        }
+    }
+
+    func sample() async {
         guard enabled, pauses.isEmpty else {
             message = "已暂停"
-            releaseBoost()
+            await releaseBoost()
+            return
+        }
+        if engine.hasSession && engine.window == nil {
+            await releaseBoost()
+            if !engine.hasSession { schedule(2) }
             return
         }
         let now = ProcessInfo.processInfo.systemUptime
         let dt = now - previous
         previous = now
-        lux = reading("AggregatedLux")
+        let visible = showingSettings
+        let sample = await Sensors.shared.sample(visible: visible, active: engine.hasSession)
+        guard !Task.isCancelled else { return }
+        lux = sample.lux
+        whiteBase = sample.base
         guard lux.isFinite, lux >= 0, lux < 200000 else {
             message = "等待环境光读数"
             schedule(3)
-            releaseBoost()
+            await releaseBoost()
             return
         }
         if lux <= 5000 { blocked = false }
         message = nil
-        if engine.base != nil && engine.window == nil {
-            releaseBoost()
-            if engine.base == nil { schedule(2) }
-            return
-        }
         if blocked {
             message = "已让出控制 · 等待光线回落"
             schedule(2)
@@ -223,24 +265,24 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         if dt > 5 { policy = Policy() }
         let goal = policy.target(lux, now)
-        if goal == 1 && engine.base == nil {
+        if goal == 1 && !engine.hasSession {
             schedule(lux > 5000 ? 0.5 : 2)
             return
         }
-        guard safe() else {
+        guard sample.allowed else {
             message = "系统限制 · 原生显示"
             schedule(2)
-            releaseBoost()
+            await releaseBoost()
             return
         }
-        guard reading("DisplayServicesBrightness").isFinite else {
+        guard sample.hasBrightness else {
             message = "等待系统亮度读数"
             schedule(2)
-            releaseBoost()
+            await releaseBoost()
             return
         }
         guard let idPrefix = Bundle.main.bundleIdentifier else {
-            releaseBoost()
+            await releaseBoost()
             return
         }
         if NSWorkspace.shared.runningApplications.contains(where: {
@@ -249,18 +291,18 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }) {
             message = "测试版运行中，已暂停"
             schedule(3)
-            releaseBoost()
+            await releaseBoost()
             return
         }
-        let base = reading("NitsPhysical")
+        let base = sample.base
         guard base.isFinite, base > 0 else {
             message = "等待基础亮度"
             schedule(3)
-            releaseBoost()
+            await releaseBoost()
             return
         }
-        if engine.base == nil {
-            guard engine.begin() else {
+        if !engine.hasSession {
+            guard await engine.begin() else {
                 message = "等待内屏、色彩表或 EDR 就绪"
                 schedule(2)
                 return
@@ -269,25 +311,24 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return
         }
         guard let (screen, id) = Solis.panel(), id == engine.id else {
-            releaseBoost()
+            await releaseBoost()
             schedule(2)
             return
         }
         let headroom = screen.maximumExtendedDynamicRangeColorComponentValue
-        let target = bounded(
-            adaptive.target(goal, headroom: headroom, now: now))
+        let target = min(sample.limit, adaptive.target(goal, headroom: headroom, now: now))
         let next = Policy.ramp(engine.gain, target, dt)
         if next <= 1 && goal <= 1 {
             schedule(2)
-            releaseBoost()
+            await releaseBoost()
             return
         }
         let old = engine.gain
-        guard engine.set(next) else {
+        guard await engine.set(next) else {
             if engine.conflict { blocked = true }
             message = "显示状态变化，正在重试"
             schedule(2)
-            releaseBoost()
+            await releaseBoost()
             return
         }
         if engine.gain <= 1 {
@@ -295,7 +336,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if let since = idleSince, now - since >= 6 {
                 message = "暂无增亮余量"
                 schedule(30)
-                releaseBoost()
+                await releaseBoost()
                 return
             }
         } else {
@@ -309,6 +350,6 @@ if NSRunningApplication.runningApplications(withBundleIdentifier: "local.wochang
 }) {
     exit(0)
 }
-let delegate = Controller()
+let delegate = MainActor.assumeIsolated { Controller() }
 app.delegate = delegate
 app.run()

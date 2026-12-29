@@ -1,6 +1,6 @@
 import Cocoa
 // A single ALS-input test. All protection, LUT and EDR paths remain live.
-final class Trial {
+@MainActor final class Trial {
     let start=ProcessInfo.processInfo.systemUptime
     let original:LUT
     let id:ID
@@ -41,14 +41,16 @@ final class Trial {
         print(String(format:"%.3f,%.1f,%.1f,%@,%.4f,%.5f,%.7f,%.3f,%.6f,%d",now-start,lux,ambient,e.window==nil ? "off":stage,h,e.gain,lut.peak,reading("DisplayNitsKey"),pos,visible ? 1:0))
         fflush(stdout)
         peak=max(peak,e.gain)
-        if live && e.window==nil && e.base==nil {samples+=1}
+        if live && e.window==nil && !e.hasSession {samples+=1}
         if samples>=2 {finish(c,peak>1.01 && abs(pos-slider)<0.003 && !c.blocked && c.timer?.isValid==true)}
     }
     func finish(_ c:Controller,_ success:Bool){
         c.timer?.invalidate()
-        let stopped=c.engine.stop()
-        let diff=LUT.read(id)?.diff(original) ?? [.infinity]
-        print("END",peak,"RGB",diff,"live ALS polls",samples,"auto",reading("DisplayBrightnessAuto"),"slider",reading("DisplayServicesBrightness"))
-        exit(success && stopped && diff.max()==0 ? 0:5)
+        Task { @MainActor in
+            let stopped = await c.engine.stop()
+            let diff=LUT.read(id)?.diff(original) ?? [.infinity]
+            print("END",peak,"RGB",diff,"live ALS polls",samples,"auto",reading("DisplayBrightnessAuto"),"slider",reading("DisplayServicesBrightness"))
+            exit(success && stopped && diff.max()==0 ? 0:5)
+        }
     }
 }

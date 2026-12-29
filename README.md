@@ -6,7 +6,7 @@
 
 Solis is a small macOS app that makes the built-in display of an M3 Max MacBook Pro easier to read outdoors. It runs in the background without a Dock or menu bar icon. macOS keeps control of the brightness slider.
 
-**Version 1.4, build 14** was developed on macOS 27.3.1 (26C91). Solis relies on private CoreBrightness interfaces that may change with macOS updates. Compatibility with other models and system versions is unverified.
+**Version 1.4.1, build 15** was developed on macOS 27.3.1 (26C91). Solis relies on private CoreBrightness interfaces that may change with macOS updates. Compatibility with other models and system versions is unverified.
 
 ### Build and install
 
@@ -33,6 +33,8 @@ Solis uses Gamma 2.2 for both the gain and the estimated SDR white point, then c
 
 ### Restore the display
 
+Sensor reads run off the UI thread. During a boost session, the bundled SolisLUT helper owns the display table. If the main process exits unexpectedly, the helper attempts to restore its original table after checking ownership. Recovery cannot be guaranteed if both processes are killed or the display service is unavailable. While paused by the system, Solis checks for missed resume notifications after two seconds, then every 30 seconds until recovery or manual disable.
+
 Avoid running other brightness boosters or utilities that continuously rewrite the display transfer table. Pause Solis before uninstalling. It checks the original table on restore and yields if another app has changed the table. If restoration cannot be confirmed after three attempts, Solis cancels the quit request and retries in the background. Once restoration succeeds, quit again.
 
 ### License
@@ -45,7 +47,7 @@ Solis uses the [XDR Boost Swift core](Upstream/ORIGIN) by Chris Messina. See the
 
 Solis 是一款为 M3 Max MacBook Pro 内屏设计的 macOS 户外增亮工具。它在后台运行，不显示 Dock 或菜单栏图标，系统亮度滑块仍由 macOS 管理。
 
-**1.4 版，构建 14** 的开发环境为 macOS 27.3.1（26C91）。Solis 依赖私有 CoreBrightness 接口，系统更新后可能失效。其他机型和系统版本的兼容性尚未验证。
+**1.4.1 版，构建 15** 的开发环境为 macOS 27.3.1（26C91）。Solis 依赖私有 CoreBrightness 接口，系统更新后可能失效。其他机型和系统版本的兼容性尚未验证。
 
 ### 构建与安装
 
@@ -71,6 +73,8 @@ codesign --verify --strict build/Solis.app
 - 增亮要求内屏未镜像、系统自动亮度已开启、显示能力充足、低电量模式已关闭，且系统热状态低于严重级别。满足增亮条件时，调节亮度滑块不会中断增亮。
 
 ### 恢复显示
+
+传感器读取在后台执行。仅在增亮会话期间启动随附的 SolisLUT 进程管理色表。主程序异常退出时，助手确认色表归属后尝试恢复原表。两个进程同时退出或显示服务不可用时无法保证恢复。系统暂停后 2 秒补查会话状态，若仍暂停则每 30 秒复查，恢复或手动关闭后停止。
 
 避免同时运行其他增亮程序或持续改写显示色表的工具。卸载前请先暂停增亮。Solis 会在恢复时校验原表，发现其他程序已改写色表时会让出控制。若退出时连续三次无法确认恢复，Solis 会取消退出并在后台重试。恢复成功后请再次退出。
 

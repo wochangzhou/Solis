@@ -23,7 +23,22 @@ func safe() -> Bool {
         && reading("DisplayBrightnessCap") >= 1000 && abs(reading("DisplayNitsMaxSDR") - 600) < 1
         && abs(reading("DisplayNitsMaxEDR") - 1600) < 1
 }
-func bounded(_ goal: Double) -> Double {
+func brightnessLimit() -> Double {
     let n = reading("DisplayNitsKey")
-    return n.isFinite && n > 0 ? max(1, min(goal, 1000 / n)) : 1
+    return n.isFinite && n > 0 ? max(1, 1000 / n) : 1
+}
+
+actor Sensors {
+    static let shared = Sensors()
+    func sample(visible: Bool, active: Bool) -> (
+        lux: Double, base: Double, allowed: Bool, hasBrightness: Bool, limit: Double
+    ) {
+        let lux = reading("AggregatedLux")
+        let check = active || (lux > 5000 && lux < 200000)
+        let base = visible || check ? reading("NitsPhysical") : Double.nan
+        return (
+            lux, base, check && safe(), check && reading("DisplayServicesBrightness").isFinite,
+            check ? brightnessLimit() : 1
+        )
+    }
 }
