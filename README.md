@@ -16,7 +16,7 @@ Solis runs locally, with no Dock icon, menu bar item, network requests or teleme
 
 ### Which Macs can use it?
 
-**1.5.2 · Build 18** uses E+ calibration automatically. Solis checks the display readings at runtime.
+**1.5.3 · Build 19** uses E+ calibration automatically. Solis checks the display readings at runtime.
 
 | Built-in Liquid Retina XDR display | Nominal SDR / peak HDR | Panel gain ceiling before calibration | Status |
 | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ This previews the automatic transition. A flashlight cannot reproduce daylight o
 
 Above 5,000 lux for one second, Solis gradually increases SDR brightness. At 8,000 lux it requests the full available boost. At or below 5,000 lux it fades back to normal. Low Power Mode, high thermal pressure or a system brightness cap below 1,000 nits disables boosting.
 
-Settings show ambient light in lux and the active boost multiplier. The 1,000-nit design target is not a measured output or a guarantee of sustained brightness.
+During boosting, **Target brightness** shows the E model’s SDR white target before calibration and ramping. The multiplier shows the E+ gain actually applied. The target can therefore differ from the base reading multiplied by the displayed gain. The 1,000-nit design target is not a measured output or a guarantee of sustained brightness.
 
 A small Metal window activates EDR. Solis uses up to 62.5% of current headroom for SDR at full boost and applies a 95% safety limit immediately before writing. Gain and white point use Gamma 2.2. A linear shoulder compresses highlights above the knee.
 
@@ -81,7 +81,7 @@ Solis 在本地后台运行，不显示 Dock 或菜单栏图标，不联网、�
 
 ### 适用机型
 
-**1.5.2 版 · 构建 18** 默认使用 E+ 校准。Solis 根据系统实际返回的屏幕规格判断是否启用增亮。
+**1.5.3 版 · 构建 19** 默认使用 E+ 校准。Solis 根据系统实际返回的屏幕规格判断是否启用增亮。
 
 | 内置 Liquid Retina XDR 屏幕 | 标称 SDR / HDR 峰值 | 校准前的面板增益上限 | 验证情况 |
 | --- | --- | --- | --- |
@@ -116,7 +116,7 @@ codesign --verify --deep --strict build/Solis.app
 
 环境照度持续超过 5000 lux 满 1 秒后，Solis 开始渐进增亮。达到 8000 lux 时请求当前可用的最大增益，回落至 5000 lux 或以下时逐渐恢复。低电量模式、严重发热或系统亮度上限低于 1000 nits 时会停用增亮。
 
-设置页显示环境照度（lux）和当前增亮倍率。1000 nits 是设计目标，未经光学测量，不能保证持续达到。
+增亮时，设置页的**目标亮度**按 E 方案计算，表示校准和渐变前的 SDR 白亮度目标。倍率显示实际应用的 E+ 增益，因此基础读数乘以倍率可能与目标亮度不同。1000 nits 是设计目标，未经光学测量，不能保证持续达到。
 
 Solis 用微型 Metal 窗口激活 EDR。满档时以实时余量的 62.5% 作为 SDR 增益上限之一，写入前立即执行 95% 瞬态保护。增益与白点统一采用 Gamma 2.2，拐点以上线性压缩高光。
 

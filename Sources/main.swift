@@ -15,6 +15,7 @@ let app = NSApplication.shared
     var enabled = false, blocked = false
     var policy = Policy()
     var adaptive = Adaptive()
+    var targetNits: Double?
     var idleSince: Double?
     var timer: Timer?
     var cycle: Task<Void, Never>?
@@ -89,6 +90,7 @@ let app = NSApplication.shared
             put(status, 163, 20, 86, 295)
             metrics.font = .monospacedDigitSystemFont(ofSize: 13, weight: .regular)
             metrics.textColor = .secondaryLabelColor
+            metrics.toolTip = NSLocalizedString("targetHint", comment: "")
             put(metrics, 140, 20, 86, 295)
             toggle.target = self
             toggle.action = #selector(change)
@@ -124,6 +126,9 @@ let app = NSApplication.shared
             return
         }
         metrics.stringValue = String(format: NSLocalizedString("lux", comment: ""), lux)
+        if active, let targetNits {
+            metrics.stringValue += String(format: NSLocalizedString("targetNits", comment: ""), targetNits)
+        }
     }
     @objc func loginSettings() { SMAppService.openSystemSettingsLoginItems() }
     var showingSettings: Bool { settings?.isVisible == true && settings?.isMiniaturized == false }
@@ -169,6 +174,7 @@ let app = NSApplication.shared
     }
     func releaseBoost() async {
         idleSince = nil
+        targetNits = nil
         adaptive = Adaptive()
         policy = Policy()
         if !(await engine.stop()) {
@@ -323,6 +329,8 @@ let app = NSApplication.shared
             await releaseBoost()
             return
         }
+        targetNits = fraction > 0
+            ? adaptive.targetNits(fraction, base: base, brightnessLimit: sample.limit) : nil
         if engine.gain <= 1 {
             if idleSince == nil { idleSince = now }
             if let since = idleSince, now - since >= 6 {

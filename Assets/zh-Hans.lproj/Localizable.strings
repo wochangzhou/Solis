@@ -21,3 +21,5 @@
 "waitDisplay" = "等待内屏、色彩表或 EDR 就绪";
 "changed" = "显示状态变化，正在重试";
 "noHeadroom" = "暂无增亮余量";
+"targetNits" = " · 目标亮度 %.0f nits";
+"targetHint" = "目标亮度按 E 方案计算，未计入校准和渐变。倍率显示实际应用的 E+ 增益。目标亮度并非实测值。";

@@ -8,6 +8,12 @@ func calibratedGain(base: Double) -> Double {
 struct Adaptive {
     private var limit = 1.0
     private var dip: Double?
+
+    // Read the same stabilized ceiling after target(), without E+ calibration or ramping.
+    func targetNits(_ fraction: Double, base: Double, brightnessLimit: Double) -> Double {
+        min(1000, base * min(brightnessLimit, 1 + fraction * (limit - 1)))
+    }
+
     mutating func target(
         _ fraction: Double, spec: PanelSpec, headroom: Double, now: Double, fullGain: Double = .infinity
     ) -> Double {

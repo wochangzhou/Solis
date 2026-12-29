@@ -21,6 +21,9 @@ import Foundation
             for fraction in [0.0, 0.5, 1.0] {
                 let gain = profile.target(fraction, spec: spec, headroom: 1600 / base,
                     now: fraction, fullGain: calibratedGain(base: base))
+                let target = profile.targetNits(fraction, base: base, brightnessLimit: 1000 / base)
+                precondition(abs(target - base * (1 + fraction * (spec.maxGain - 1))) < 1e-8)
+                precondition(profile.targetNits(fraction, base: base, brightnessLimit: 1) == base)
                 precondition(abs(base * gain - (base + fraction * (expected - base))) < 1e-8)
             }
         }

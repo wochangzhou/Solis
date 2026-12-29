@@ -7,7 +7,7 @@
 "active" = "Boost active · ×%.2f";
 "idle" = "Idle · System brightness";
 "waiting" = "Waiting to boost";
-"lux" = "Ambient %.0f lux";
+"lux" = "%.0f lux";
 "conflict" = "Display changed · Control released";
 "retry" = "Retrying display restoration";
 "cancelQuit" = "Quit canceled · Retrying display restoration";
@@ -21,3 +21,5 @@
 "waitDisplay" = "Waiting for display, color table, or EDR";
 "changed" = "Display changed · Retrying";
 "noHeadroom" = "No EDR headroom available";
+"targetNits" = " · Target brightness %.0f nits";
+"targetHint" = "E target before calibration and ramping. The multiplier shows the applied E+ gain. Brightness is not measured.";
