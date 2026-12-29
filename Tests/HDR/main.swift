@@ -32,4 +32,4 @@ for h in [1.01, 1.3, 1.6, 1.8, 2, 2.4, 8.0 / 3, 4, 8.102, 16, 512] {
         }
     }
 }
-print("1100 ramps and 55 F curves OK")
+print("1100 ramps and 55 smooth highlight curves OK")

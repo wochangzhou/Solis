@@ -314,7 +314,7 @@ let app = NSApplication.shared
             return
         }
         let headroom = screen.maximumExtendedDynamicRangeColorComponentValue
-        let target = min(sample.limit, adaptive.target(fraction, spec: spec, headroom: headroom, now: now, fullGain: calibratedGain(base: base)))
+        let target = min(sample.limit, adaptive.target(fraction, spec: spec, headroom: headroom, now: now))
         let next = Policy.ramp(engine.gain, target, dt)
         if next <= 1 && fraction == 0 {
             schedule(2)
@@ -329,8 +329,7 @@ let app = NSApplication.shared
             await releaseBoost()
             return
         }
-        targetNits = fraction > 0
-            ? adaptive.targetNits(fraction, base: base, brightnessLimit: sample.limit) : nil
+        targetNits = fraction > 0 ? min(1000, base * target) : nil
         if engine.gain <= 1 {
             if idleSince == nil { idleSince = now }
             if let since = idleSince, now - since >= 6 {

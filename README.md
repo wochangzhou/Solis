@@ -16,9 +16,9 @@ Solis runs locally, with no Dock icon, menu bar item, network requests or teleme
 
 ### Which Macs can use it?
 
-**1.6 · Build 20** keeps the same brightness calibration and introduces a smoother transition into HDR highlights (curve F). Solis checks the display readings at runtime.
+**1.7 · Build 21** uses ambient light, display limits and available HDR headroom to set one brightness target.
 
-| Built-in Liquid Retina XDR display | Nominal SDR / peak HDR | Panel gain ceiling before calibration | Status |
+| Built-in Liquid Retina XDR display | Nominal SDR / peak HDR | Maximum gain | Status |
 | --- | --- | --- | --- |
 | 14″ and 16″ MacBook Pro, M1 Pro/Max or M2 Pro/Max | 500 / 1600 nits | 2× | Experimental, awaiting hardware feedback |
 | 14″ and 16″ MacBook Pro, M3 family | 600 / 1600 nits | 5/3× | Developed on M3 Max, macOS 27.3.1 |
@@ -37,7 +37,7 @@ codesign --verify --deep --strict build/Solis.app
 
 The checks run offline without changing the display. The build verifies the bundled upstream files and produces an ad hoc signed, unnotarized app.
 
-1. If upgrading, turn off **Automatic Boost** and quit the old copy. Copy the entire `build/Solis.app` to `/Applications`.
+1. If upgrading, turn off **Automatic Boost** and quit Solis. Copy the entire `build/Solis.app` to `/Applications`.
 2. Turn on **Automatically adjust brightness** in macOS Displays settings. Open Solis and enable **Automatic Boost**.
 3. Close the window to keep Solis running. Double-click Solis to reopen settings or quit. To launch at login, add Solis in System Settings → General → Login Items.
 
@@ -51,9 +51,9 @@ This previews the automatic transition. A flashlight cannot reproduce daylight o
 
 Solis gradually brightens the screen after one second above 5,000 lux. It requests the full available boost at 8,000 lux and fades back to normal at 5,000 lux or below. Low Power Mode, high temperatures or a system brightness cap below 1,000 nits can prevent boosting.
 
-In a side-by-side comparison with an M5 Pro MacBook Pro, the calibrated version looked closer to Apple’s native outdoor brightness. Solis uses that calibration to keep everyday content readable while leaving room for bright details in HDR video.
+Solis brightens everyday content while gradually compressing HDR highlights to preserve detail.
 
-**Target brightness** is the goal for the current lighting conditions, up to 1,000 nits. The **multiplier** shows how much boost Solis is applying right now. The comparison was visual, and the target is not a measurement of screen output.
+**Target brightness** is the goal for the current lighting conditions, up to 1,000 nits. The **multiplier** shows how much boost Solis is applying right now. The target is not a measurement of screen output.
 
 ### Recovery and feedback
 
@@ -79,9 +79,9 @@ Solis 在本地后台运行，不显示 Dock 或菜单栏图标，不联网、�
 
 ### 适用机型
 
-**1.6 版 · 构建 20** 沿用原有亮度校准，采用 F 曲线，让画面从普通白色更平滑地过渡到 HDR 高光。Solis 根据系统实际返回的屏幕规格判断是否启用增亮。
+**1.7 版 · 构建 21** 根据环境光、屏幕规格和可用 HDR 余量计算统一的亮度目标。
 
-| 内置 Liquid Retina XDR 屏幕 | 标称 SDR / HDR 峰值 | 校准前的面板增益上限 | 验证情况 |
+| 内置 Liquid Retina XDR 屏幕 | 标称 SDR / HDR 峰值 | 面板增益上限 | 验证情况 |
 | --- | --- | --- | --- |
 | 14、16 英寸 MacBook Pro，M1 Pro/Max 或 M2 Pro/Max | 500 / 1600 nits | 2 倍 | 实验性支持，待实机反馈 |
 | 14、16 英寸 MacBook Pro，M3 系列 | 600 / 1600 nits | 5/3 倍 | 开发基线为 M3 Max、macOS 27.3.1 |
@@ -100,7 +100,7 @@ codesign --verify --deep --strict build/Solis.app
 
 离线检查不会改变屏幕显示。构建脚本会校验随附的上游文件，生成临时签名、未经公证的应用。
 
-1. 升级前先关闭**自动增亮**并正常退出旧版。将整个 `build/Solis.app` 复制到 `/Applications`。
+1. 升级前先关闭**自动增亮**并正常退出 Solis。将整个 `build/Solis.app` 复制到 `/Applications`。
 2. 在 macOS 显示器设置中开启**自动调节亮度**，打开 Solis 并开启**自动增亮**。
 3. 关窗后继续运行。双击 Solis 可重新打开设置或退出。需要开机自启时，在系统设置 → 通用 → 登录项中添加 Solis。
 
@@ -114,7 +114,7 @@ codesign --verify --deep --strict build/Solis.app
 
 环境照度超过 5000 lux 并持续 1 秒后，屏幕开始逐渐变亮。达到 8000 lux 时，Solis 会请求当前可用的最大增益。回落到 5000 lux 或以下时，屏幕逐渐恢复。低电量模式、严重发热或系统亮度上限低于 1000 nits 时会停用增亮。
 
-与搭载 M5 Pro 的 MacBook Pro 实机目视对比后，我们发现校准后的画面更接近原生户外增亮的观感。Solis 因此采用这套校准，让日常内容在阳光下更易读，同时为 HDR 视频保留高光细节。
+Solis 提亮日常内容，同时平滑压缩 HDR 高光，尽量保留亮部细节。
 
 设置页的**目标亮度**表示当前光线下希望达到的亮度，最高为 1000 nits。**倍率**表示 Solis 此刻实际施加的增益。目标亮度仅供参考，屏幕实际亮度未经仪器测量。
 

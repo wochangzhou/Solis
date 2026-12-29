@@ -16,17 +16,17 @@ import Foundation
         check(4, 6, 1, full)
         check(1, 7, 0, 1)
         check(1, 9, 1, 1)
-        for (spec, base, expected) in [(PanelSpec.sdr600, 600.0, 765.2), (.sdr500, 500.0, 649.8666666667), (.sdr600, 100.0, 500.0 / 3)] {
+        for (spec, base, fullWhite) in [
+            (PanelSpec.sdr600, 600.0, 1000.0), (.sdr500, 500.0, 1000.0),
+            (.sdr600, 400.0, 2000.0 / 3), (.sdr500, 400.0, 800.0)
+        ] {
             var profile = Adaptive()
-            for fraction in [0.0, 0.5, 1.0] {
-                let gain = profile.target(fraction, spec: spec, headroom: 1600 / base,
-                    now: fraction, fullGain: calibratedGain(base: base))
-                let target = profile.targetNits(fraction, base: base, brightnessLimit: 1000 / base)
-                precondition(abs(target - base * (1 + fraction * (spec.maxGain - 1))) < 1e-8)
-                precondition(profile.targetNits(fraction, base: base, brightnessLimit: 1) == base)
-                precondition(abs(base * gain - (base + fraction * (expected - base))) < 1e-8)
+            for fraction in [0.0, 0.25, 0.5, 0.75, 1.0] {
+                let gain = profile.target(fraction, spec: spec, headroom: 1600 / base, now: fraction)
+                let expected = base + fraction * (fullWhite - base)
+                precondition(abs(base * gain - expected) < 1e-8)
             }
         }
-        print("Adaptive and E+ OK")
+        print("Adaptive gain and panel limits OK")
     }
 }
