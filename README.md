@@ -41,6 +41,12 @@ The checks run offline without changing the display. The build verifies the bund
 2. Turn on **Automatically adjust brightness** in macOS Displays settings. Open Solis and enable **Automatic Boost**.
 3. Close the window to keep Solis running. Double-click Solis to reopen settings or quit. To launch at login, add Solis in System Settings → General → Login Items.
 
+### Preview indoors
+
+With macOS automatic brightness and Solis **Automatic Boost** enabled, open Solis settings. Point a flashlight or your phone’s LED in flashlight mode at the ambient light sensor near the camera at the top of the display. Watch the lux reading. If it stays above 5,000 lux for one second and system conditions allow, the boost will gradually increase. Move the light away to watch the boost fade as the reading drops back to 5,000 lux or below.
+
+This previews the automatic transition. A flashlight cannot reproduce daylight or measure screen brightness.
+
 ### What to expect outdoors
 
 Above 5,000 lux for one second, Solis gradually increases SDR brightness. At 8,000 lux it requests the full available boost. At or below 5,000 lux it fades back to normal. Low Power Mode, high thermal pressure or a system brightness cap below 1,000 nits disables boosting.
@@ -97,6 +103,12 @@ codesign --verify --deep --strict build/Solis.app
 1. 升级前先关闭**自动增亮**并正常退出旧版。将整个 `build/Solis.app` 复制到 `/Applications`。
 2. 在 macOS 显示器设置中开启**自动调节亮度**，打开 Solis 并开启**自动增亮**。
 3. 关窗后继续运行。双击 Solis 可重新打开设置或退出。需要开机自启时，在系统设置 → 通用 → 登录项中添加 Solis。
+
+### 在室内预览效果
+
+开启 macOS 的**自动调节亮度**和 Solis 的**自动增亮**，打开 Solis 设置窗口。用手电筒或手机闪光灯（手电筒模式）照向屏幕顶部摄像头附近的环境光传感器，观察窗口中的照度读数。照度持续超过 5000 lux 满 1 秒且系统条件允许时，增益会逐渐升高。移开光源，照度回落到 5000 lux 或以下后，增益会逐渐退回正常水平。
+
+这个方法可以预览自动增亮和恢复的过程。手电筒无法复现真实日光，也不能用来测量屏幕亮度。
 
 ### 户外表现
 
