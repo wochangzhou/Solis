@@ -6,6 +6,10 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
     lazy var status=NSTextField(labelWithString:"")
     lazy var toggle=NSButton(checkboxWithTitle:"自动增亮",target:nil,action:nil)
     lazy var update=NSTextField(wrappingLabelWithString:"")
+    lazy var simulate=NSButton(checkboxWithTitle:"模拟照度（实际增亮）",target:self,action:#selector(changeSimulation))
+    lazy var slider=NSSlider(value:8000,minValue:0,maxValue:12000,target:self,action:#selector(adjustLux))
+    lazy var selection=NSTextField(labelWithString:"")
+    var simulatedLux:Double?
     var settings:NSWindow?
     var message:String?
     var lux=Double.nan
@@ -14,6 +18,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
     var enabled=false,blocked=false
     var policy=Policy()
     var adaptive=Adaptive()
+    var idleSince:Double?
     var timer:Timer?
     var previous=ProcessInfo.processInfo.systemUptime
     var pauses=Set<String>()
@@ -52,7 +57,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {false}
     func showSettings(){
         if settings==nil {
-            let win=NSWindow(contentRect:NSRect(x:0,y:0,width:400,height:308),
+            let win=NSWindow(contentRect:NSRect(x:0,y:0,width:400,height:398),
                              styleMask:[.titled,.closable,.miniaturizable],backing:.buffered,defer:false)
             win.title="Solis 设置";win.isReleasedWhenClosed=false
             let body=win.contentView!
@@ -61,19 +66,29 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
             }
             let icon=NSImageView()
             icon.image=NSApp.applicationIconImage;icon.imageScaling = .scaleProportionallyUpOrDown
-            put(icon,221,58,18,58)
+            put(icon,311,58,18,58)
             let title=NSTextField(labelWithString:"内屏户外增亮")
             title.font = .systemFont(ofSize:17,weight:.semibold)
-            put(title,262,23,86,295)
+            put(title,352,23,86,295)
             status.font = .systemFont(ofSize:13,weight:.medium)
-            put(status,239,20,86,295)
+            put(status,329,20,86,295)
             metrics.font = .monospacedDigitSystemFont(ofSize:13,weight:.regular)
             metrics.textColor = .secondaryLabelColor
             metrics.toolTip="环境照度与估算 SDR 白亮度。亮度由系统背光读数乘以 Solis 增益得到。"
-            put(metrics,216,20,86,295)
-            toggle.target=self;toggle.action=#selector(change);put(toggle,174,24)
+            put(metrics,306,20,86,295)
+            toggle.target=self;toggle.action=#selector(change);put(toggle,264,24)
             let hint=NSTextField(labelWithString:"关闭窗口后继续在后台运行。双击 Solis 可再次打开。")
-            hint.font = .systemFont(ofSize:12);hint.textColor = .secondaryLabelColor;put(hint,148,19)
+            hint.font = .systemFont(ofSize:12);hint.textColor = .secondaryLabelColor;put(hint,238,19)
+            put(simulate,203,24,24,246)
+            selection.alignment = .right
+            selection.font = .monospacedDigitSystemFont(ofSize:13,weight:.medium)
+            put(selection,205,20,270,106)
+            slider.isContinuous=true
+            slider.setAccessibilityLabel("模拟照度（lux）")
+            put(slider,173,24)
+            let note=NSTextField(labelWithString:"0–12000 lux · 关窗或最小化后恢复环境光采样")
+            note.font = .systemFont(ofSize:12);note.textColor = .secondaryLabelColor
+            put(note,148,19)
             let line=NSBox();line.boxType = .separator;put(line,132,1)
             let menu=NSPopUpButton(frame:.zero,pullsDown:true)
             menu.addItem(withTitle:"上游记录")
@@ -90,12 +105,34 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
         NSApp.activate(ignoringOtherApps:true)
         settings?.makeKeyAndOrderFront(nil)
     }
+    func windowWillClose(_ notification:Notification){endSimulation()}
+    func windowWillMiniaturize(_ notification:Notification){endSimulation()}
+    func endSimulation(){
+        guard simulatedLux != nil else{return}
+        simulatedLux=nil
+        tick()
+    }
+    @objc func changeSimulation(){
+        simulatedLux = simulate.state == .on ? slider.doubleValue : nil
+        tick()
+    }
+    @objc func adjustLux(){
+        slider.doubleValue=(slider.doubleValue/100).rounded()*100
+        selection.stringValue=String(format:"%.0f lux",slider.doubleValue)
+        guard let old=simulatedLux,old != slider.doubleValue else{return}
+        simulatedLux=slider.doubleValue
+        // Wake an idle sampler immediately, but keep display writes on the existing timer.
+        if (old<=5000) != (slider.doubleValue<=5000) {tick()}
+    }
     func windowDidDeminiaturize(_ notification:Notification){refreshSettings()}
     func refreshSettings(){
         update.stringValue=UserDefaults.standard.string(forKey:"xdrSummary1") ?? "每周检查上游更新"
         refreshStatus()
     }
     func refreshStatus(){
+        simulate.isEnabled=enabled && pauses.isEmpty
+        simulate.state=simulatedLux == nil ? .off:.on
+        selection.stringValue=String(format:"%.0f lux",slider.doubleValue)
         toggle.state=enabled ? .on:.off
         let active=engine.gain>1 && message==nil
         status.textColor=active ? .systemGreen : .labelColor
@@ -104,7 +141,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
             : engine.window == nil ? "未触发 · 原生显示" : "等待增亮")
         guard enabled,pauses.isEmpty,lux>=0,lux<200000 else {metrics.stringValue="";return}
         let white=reading("NitsPhysical")*engine.gain
-        metrics.stringValue=String(format:"照度 %.0f lux",lux)
+        metrics.stringValue=String(format:simulatedLux == nil ? "照度 %.0f lux":"模拟 %.0f lux",lux)
         if white.isFinite,white>0,!blocked,!engine.conflict {
             metrics.stringValue+=String(format:"   ·   估算 %.0f nits",white)
         }
@@ -129,6 +166,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
         RunLoop.main.add(t,forMode:.common)
     }
     func releaseBoost(){
+        idleSince=nil
         adaptive=Adaptive()
         policy=Policy()
         if !engine.stop(){
@@ -160,10 +198,10 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
     func tick(){
         timer?.invalidate()
         defer {if showingSettings {refreshStatus()}}
-        guard enabled,pauses.isEmpty else{message="已暂停";releaseBoost();return}
+        guard enabled,pauses.isEmpty else{simulatedLux=nil;message="已暂停";releaseBoost();return}
         let now=ProcessInfo.processInfo.systemUptime
         let dt=now-previous;previous=now
-        lux=reading("AggregatedLux")
+        lux=simulatedLux ?? reading("AggregatedLux")
         guard lux.isFinite,lux>=0,lux<200000 else{
             message="等待环境光读数";schedule(3);releaseBoost();return
         }
@@ -178,17 +216,35 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate {
         guard reading("DisplayServicesBrightness").isFinite else{
             blocked=true;schedule(2);releaseBoost();return
         }
+        guard let idPrefix=Bundle.main.bundleIdentifier else {releaseBoost();return}
+        if NSWorkspace.shared.runningApplications.contains(where: {
+            guard let id=$0.bundleIdentifier else{return false}
+            return id != idPrefix && id.hasPrefix(idPrefix)
+        }) {
+            message="测试版运行中，已暂停";schedule(3);releaseBoost();return
+        }
+        let base=reading("NitsPhysical")
+        guard base.isFinite,base>0 else {
+            message="等待基础亮度";schedule(3);releaseBoost();return
+        }
+        let fullGain=max(1,calibratedWhite(min(1000,base*5/3))/base)
         if engine.base==nil {
             guard engine.begin() else{blocked=true;message="内屏、色彩表或 EDR 不可用";schedule(2);return}
             schedule(0.25);return
         }
         guard let (screen,id)=Solis.panel(),id==engine.id else {releaseBoost();schedule(2);return}
         let headroom=screen.maximumExtendedDynamicRangeColorComponentValue
-        let target=bounded(adaptive.target(goal,headroom:headroom,now:now,tuning:engine.tuning))
+        let target=bounded(adaptive.target(goal,headroom:headroom,now:now,tuning:engine.tuning,fullGain:fullGain))
         let next=Policy.ramp(engine.gain,target,dt)
         if next<=1 && goal<=1 {schedule(2);releaseBoost();return}
         let old=engine.gain
         guard engine.set(next) else {blocked=true;schedule(2);releaseBoost();return}
+        if engine.gain<=1 {
+            if idleSince==nil {idleSince=now}
+            if let since=idleSince, now-since>=6 {
+                message="暂无增亮余量";schedule(30);releaseBoost();return
+            }
+        } else {idleSince=nil}
         schedule(abs(engine.gain-old)>0.0001 ? 0.12:0.6)
     }
 }

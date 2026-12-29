@@ -5,8 +5,11 @@ struct Tuning: Codable, Equatable {
     var gamma = 2.2
     var safety = 0.95
     var grace = 2.0
+    // Older cached settings omit this field and use the bundled XDR Boost value.
+    var upstreamShare: Double?
+    var share: Double { upstreamShare ?? Curve.headroomShare }
     var valid: Bool {
-        (1.8...2.0).contains(trigger) && (2.1...2.3).contains(gamma) && (0.85...0.95).contains(safety) && (0...3).contains(grace)
+        (1.8...2.0).contains(trigger) && (2.1...2.3).contains(gamma) && (0.85...0.95).contains(safety) && (0...3).contains(grace) && (0.5...0.65).contains(share)
     }
     static var current: Tuning {
         guard let data = UserDefaults.standard.data(forKey:"xdrTuning1"),
@@ -42,7 +45,7 @@ enum XDR {
                 guard token.count<=12,token.allSatisfy({"0123456789.".contains($0)}),
                       let v=Double(token) else{return nil}
                 if let key {t[keyPath:key]=v}
-                else if !(0.5...0.65).contains(v) {return nil} // Validate upstream share without importing it.
+                else { t.upstreamShare=v }
             }
         }
         return t.valid ? t:nil

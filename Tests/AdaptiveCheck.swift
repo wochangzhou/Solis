@@ -8,10 +8,10 @@ import Foundation
         }
         let full=5.0/3
         check(1.2,0,full,1)
-        check(1600.0/600,1,full,full)
-        check(1600.0/600,2,4.0/3,4.0/3)
-        check(2,3,full,full)
-        check(2,5,full,1.25)
+        check(1600.0/600,1,full,1.6)
+        check(1600.0/600,2,4.0/3,1.3)
+        check(2,3,full,1.6)
+        check(2,5,full,1.2)
         check(4,6,full,full)
         check(1,7,1,1)
         check(1,9,full,1)
