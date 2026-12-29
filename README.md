@@ -4,7 +4,13 @@
 
 ## English
 
-**Automatic outdoor brightness for MacBook Pro.** Solis uses spare HDR headroom to make everyday SDR content easier to read in bright sunlight. macOS keeps control of automatic brightness and the brightness slider. Leave System Integrity Protection (SIP) enabled.
+**M4-style automatic outdoor brightness for M1, M2 and M3 MacBook Pro models with Liquid Retina XDR.**
+
+Solis aims to bring the native outdoor brightness experience of M4, M5 and future MacBook Pro generations to earlier XDR displays. Walk into sunlight and the screen gradually brightens. Step back into the shade and the extra brightness fades away. macOS still controls automatic brightness and the brightness slider. Leave System Integrity Protection (SIP) enabled.
+
+**Watching HDR video outdoors is a core design goal.** Solis brightens everyday SDR content while reserving room for HDR highlights, so you can still see detail in bright clouds or sunlight reflected on water. Solis approximates Apple’s behavior independently. Exact HDR rendering can vary with the display, player and content.
+
+If you’ve used Vivid, Lunar, BetterDisplay or BrightIntosh to raise brightness manually, the difference here is how you use Solis. Enable it once and let ambient light control the boost. There’s no extra brightness slider to manage.
 
 Solis runs locally, with no Dock icon, menu bar item, network requests or telemetry. Settings follow your language preferences and are available in English and Simplified Chinese.
 
@@ -55,7 +61,13 @@ Avoid running multiple utilities that rewrite the display color table. The bundl
 
 ## 简体中文
 
-**让 MacBook Pro 在户外自动增亮。** Solis 利用可用的 HDR 余量，让日常 SDR 内容在阳光下更易读。自动亮度和亮度滑块仍由 macOS 管理，请保持系统完整性保护（SIP）开启。
+**让配备 Liquid Retina XDR 屏幕的 M1、M2、M3 系列 MacBook Pro 也能像 M4 一样，在户外自动增亮。**
+
+Solis 的目标是让早期机型也能用上 M4、M5 及后续新款 MacBook Pro 的原生户外亮度体验。走到阳光下，屏幕逐渐变亮。回到阴凉处，额外增益自动淡出。自动亮度和亮度滑块仍由 macOS 管理，请保持系统完整性保护（SIP）开启。
+
+**在户外也能正常观看 HDR 视频，是 Solis 的核心设计目标。** Solis 在提亮日常 SDR 内容的同时，为 HDR 高光保留亮度余量，尽量让你看清亮云的层次和水面反光的细节。Solis 通过独立实现模拟苹果的原生行为，实际 HDR 表现会受屏幕、播放器和片源影响。
+
+如果你用过 Vivid、Lunar、BetterDisplay 或 BrightIntosh 手动调高亮度，Solis 的使用方式会有所不同。开启一次后，环境光决定何时增亮、增亮多少，无需再调一根亮度滑块。
 
 Solis 在本地后台运行，不显示 Dock 或菜单栏图标，不联网、不收集遥测数据。设置界面跟随系统语言偏好，支持英文和简体中文。
 
