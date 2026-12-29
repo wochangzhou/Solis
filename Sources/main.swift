@@ -6,13 +6,6 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     lazy var metrics = NSTextField(labelWithString: "")
     lazy var status = NSTextField(labelWithString: "")
     lazy var toggle = NSButton(checkboxWithTitle: "自动增亮", target: nil, action: nil)
-    lazy var update = NSTextField(wrappingLabelWithString: "")
-    lazy var simulate = NSButton(
-        checkboxWithTitle: "模拟照度（实际增亮）", target: self, action: #selector(changeSimulation))
-    lazy var slider = NSSlider(
-        value: 8000, minValue: 0, maxValue: 12000, target: self, action: #selector(adjustLux))
-    lazy var selection = NSTextField(labelWithString: "")
-    var simulatedLux: Double?
     var settings: NSWindow?
     var message: String?
     var lux = Double.nan
@@ -60,8 +53,6 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
             DistributedNotificationCenter.default().addObserver(forName: .init(n), object: nil, queue: .main)
             { [weak self] _ in self?.pause("lock", v) }
         }
-        check()
-        Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in self?.check() }
         enabled = UserDefaults.standard.object(forKey: "enabled") as? Bool ?? true
         tick()
         if !install && !loginLaunch { showSettings() }
@@ -75,7 +66,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func showSettings() {
         if settings == nil {
             let win = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 400, height: 398),
+                contentRect: NSRect(x: 0, y: 0, width: 400, height: 232),
                 styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
             win.title = "Solis 设置"
             win.isReleasedWhenClosed = false
@@ -87,46 +78,23 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let icon = NSImageView()
             icon.image = NSApp.applicationIconImage
             icon.imageScaling = .scaleProportionallyUpOrDown
-            put(icon, 311, 58, 18, 58)
+            put(icon, 145, 58, 18, 58)
             let title = NSTextField(labelWithString: "内屏户外增亮")
             title.font = .systemFont(ofSize: 17, weight: .semibold)
-            put(title, 352, 23, 86, 295)
+            put(title, 186, 23, 86, 295)
             status.font = .systemFont(ofSize: 13, weight: .medium)
-            put(status, 329, 20, 86, 295)
+            put(status, 163, 20, 86, 295)
             metrics.font = .monospacedDigitSystemFont(ofSize: 13, weight: .regular)
             metrics.textColor = .secondaryLabelColor
             metrics.toolTip = "环境照度与估算 SDR 白亮度。亮度由系统背光读数乘以 Solis 增益得到。"
-            put(metrics, 306, 20, 86, 295)
+            put(metrics, 140, 20, 86, 295)
             toggle.target = self
             toggle.action = #selector(change)
-            put(toggle, 264, 24)
+            put(toggle, 98, 24)
             let hint = NSTextField(labelWithString: "关闭窗口后继续在后台运行。双击 Solis 可再次打开。")
             hint.font = .systemFont(ofSize: 12)
             hint.textColor = .secondaryLabelColor
-            put(hint, 238, 19)
-            put(simulate, 203, 24, 24, 246)
-            selection.alignment = .right
-            selection.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
-            put(selection, 205, 20, 270, 106)
-            slider.isContinuous = true
-            slider.setAccessibilityLabel("模拟照度（lux）")
-            put(slider, 173, 24)
-            let note = NSTextField(labelWithString: "0–12000 lux · 关窗或最小化后恢复环境光采样")
-            note.font = .systemFont(ofSize: 12)
-            note.textColor = .secondaryLabelColor
-            put(note, 148, 19)
-            let line = NSBox()
-            line.boxType = .separator
-            put(line, 132, 1)
-            let menu = NSPopUpButton(frame: .zero, pullsDown: true)
-            menu.addItem(withTitle: "上游记录")
-            let entry = NSMenuItem(title: "XDR Boost", action: #selector(history(_:)), keyEquivalent: "")
-            entry.target = self
-            entry.representedObject = "raycast/extensions/main/" + XDR.path
-            menu.menu?.addItem(entry)
-            update.font = .systemFont(ofSize: 12)
-            put(update, 76, 41, 24, 235)
-            put(menu, 83, 32, 271, 108)
+            put(hint, 72, 19)
             let login = NSButton(title: "登录项设置…", target: self, action: #selector(loginSettings))
             put(login, 18, 32, 18, 125)
             let quitButton = NSButton(title: "退出 Solis", target: self, action: #selector(quit))
@@ -135,38 +103,12 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
             win.center()
             settings = win
         }
-        refreshSettings()
+        refreshStatus()
         NSApp.activate(ignoringOtherApps: true)
         settings?.makeKeyAndOrderFront(nil)
     }
-    func windowWillClose(_ notification: Notification) { endSimulation() }
-    func windowWillMiniaturize(_ notification: Notification) { endSimulation() }
-    func endSimulation() {
-        guard simulatedLux != nil else { return }
-        simulatedLux = nil
-        tick()
-    }
-    @objc func changeSimulation() {
-        simulatedLux = simulate.state == .on ? slider.doubleValue : nil
-        tick()
-    }
-    @objc func adjustLux() {
-        slider.doubleValue = (slider.doubleValue / 100).rounded() * 100
-        selection.stringValue = String(format: "%.0f lux", slider.doubleValue)
-        guard let old = simulatedLux, old != slider.doubleValue else { return }
-        simulatedLux = slider.doubleValue
-        // Wake an idle sampler immediately, but keep display writes on the existing timer.
-        if (old <= 5000) != (slider.doubleValue <= 5000) { tick() }
-    }
-    func windowDidDeminiaturize(_ notification: Notification) { refreshSettings() }
-    func refreshSettings() {
-        update.stringValue = UserDefaults.standard.string(forKey: "xdrSummary1") ?? "每周检查上游更新"
-        refreshStatus()
-    }
+    func windowDidDeminiaturize(_ notification: Notification) { refreshStatus() }
     func refreshStatus() {
-        simulate.isEnabled = enabled && pauses.isEmpty
-        simulate.state = simulatedLux == nil ? .off : .on
-        selection.stringValue = String(format: "%.0f lux", slider.doubleValue)
         toggle.state = enabled ? .on : .off
         let active = engine.gain > 1 && message == nil
         status.textColor = active ? .systemGreen : .labelColor
@@ -180,25 +122,13 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return
         }
         let white = reading("NitsPhysical") * engine.gain
-        metrics.stringValue = String(format: simulatedLux == nil ? "照度 %.0f lux" : "模拟 %.0f lux", lux)
+        metrics.stringValue = String(format: "照度 %.0f lux", lux)
         if white.isFinite, white > 0, !blocked, !engine.conflict {
             metrics.stringValue += String(format: "   ·   估算 %.0f nits", white)
         }
     }
     @objc func loginSettings() { SMAppService.openSystemSettingsLoginItems() }
     var showingSettings: Bool { settings?.isVisible == true && settings?.isMiniaturized == false }
-    func check() {
-        Updates.check { [weak self] s in
-            if let self, self.showingSettings { self.update.stringValue = s }
-        }
-    }
-    @objc func history(_ item: NSMenuItem) {
-        guard let path = item.representedObject as? String else { return }
-        NSWorkspace.shared.open(
-            URL(
-                string: "https://github.com/"
-                    + path.replacingOccurrences(of: "/main/", with: "/commits/main/"))!)
-    }
     func pause(_ key: String, _ flag: Bool) {
         wakeCheck?.invalidate()
         if flag {
@@ -265,7 +195,6 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
         timer?.invalidate()
         defer { if showingSettings { refreshStatus() } }
         guard enabled, pauses.isEmpty else {
-            simulatedLux = nil
             message = "已暂停"
             releaseBoost()
             return
@@ -273,7 +202,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         let dt = now - previous
         previous = now
-        lux = simulatedLux ?? reading("AggregatedLux")
+        lux = reading("AggregatedLux")
         guard lux.isFinite, lux >= 0, lux < 200000 else {
             message = "等待环境光读数"
             schedule(3)
@@ -330,7 +259,6 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
             releaseBoost()
             return
         }
-        let fullGain = calibratedGain(base: base)
         if engine.base == nil {
             guard engine.begin() else {
                 message = "等待内屏、色彩表或 EDR 就绪"
@@ -347,7 +275,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         let headroom = screen.maximumExtendedDynamicRangeColorComponentValue
         let target = bounded(
-            adaptive.target(goal, headroom: headroom, now: now, tuning: engine.tuning, fullGain: fullGain))
+            adaptive.target(goal, headroom: headroom, now: now))
         let next = Policy.ramp(engine.gain, target, dt)
         if next <= 1 && goal <= 1 {
             schedule(2)

@@ -6,15 +6,13 @@ shasum -a 256 -c Upstream/SHA256
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/solis-check.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 compiler=(swiftc -swift-version 5 -module-cache-path "$tmp/cache")
-"${compiler[@]}" -typecheck -module-name Solis -import-objc-header Sources/Sensor.h Sources/*.swift Upstream/{Curve,EDRView,Trigger}.swift
-common=(Upstream/Curve.swift Sources/CoreScope.swift Sources/Adaptive.swift)
+"${compiler[@]}" -typecheck -module-name Solis -import-objc-header Sources/Sensor.h Sources/*.swift Upstream/{EDRView,Trigger}.swift
 check() {
     "${compiler[@]}" "$@" -o "$tmp/check"
     "$tmp/check"
 }
-check "${common[@]}" Tests/CoreScopeCheck.swift
-check "${common[@]}" Tests/AdaptiveCheck.swift
-check "${common[@]}" Sources/HDR.swift Tests/HDR/main.swift
+check Sources/Adaptive.swift Tests/AdaptiveCheck.swift
+check Sources/Adaptive.swift Sources/HDR.swift Tests/HDR/main.swift
 cat > "$tmp/main.swift" <<'SWIFT'
 func reading(_ key: String) -> Double { fatalError("Unexpected sensor read: \(key)") }
 testPolicy()

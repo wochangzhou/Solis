@@ -4,24 +4,21 @@ struct Adaptive {
     private var limit = 1.0
     private var dip: Double?
     mutating func target(
-        _ goal: Double, headroom: Double, now: Double, tuning: Tuning = Tuning(), fullGain: Double = 5.0 / 3
+        _ goal: Double, headroom: Double, now: Double
     ) -> Double {
-        let raw = Curve.maxGain(
-            strategy: "adaptive", profile: Curve.profile(name: "", builtIn: true),
-            builtIn: true, headroom: headroom.isFinite ? headroom * (tuning.share / Curve.headroomShare) : 1,
-            externalMax: 1)
-        let ceiling = min(raw, 5.0 / 3)
+        // Solis reserves the nominal 1000/1600 SDR share.
+        let ceiling = headroom.isFinite ? min(5.0 / 3, max(1, headroom * 0.625)) : 1
         if ceiling >= limit {
             limit = ceiling
             dip = nil
         } else {
             if dip == nil { dip = now }
-            if now - (dip ?? now) >= tuning.grace {
+            if now - (dip ?? now) >= 2 {
                 limit = ceiling
                 dip = nil
             }
         }
         let position = min(1, max(0, (goal - 1) * 1.5))
-        return 1 + position * (min(limit, fullGain) - 1)
+        return 1 + position * (limit - 1)
     }
 }

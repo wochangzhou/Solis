@@ -61,13 +61,11 @@ final class Engine {
     var window: NSWindow?
     var applied: Shoulder?
     var gain = 1.0
-    private(set) var tuning = Tuning()
     var conflict = false
     func begin() -> Bool {
         guard base == nil, let (screen, i) = panel(), let lut = LUT.read(i), lut.peak > 0.1, lut.peak <= 1.003
         else { return false }
-        let config = Tuning.current
-        guard let trigger = Trigger.makeTrigger(on: screen, builtIn: true, value: config.trigger) else {
+        guard let trigger = Trigger.makeTrigger(on: screen, builtIn: true, value: 2.0) else {
             return false
         }
         pending = nil
@@ -75,7 +73,6 @@ final class Engine {
         id = i
         base = lut
         conflict = false
-        tuning = config
         window = trigger
         return true
     }
@@ -89,9 +86,9 @@ final class Engine {
         }
         let h = screen.maximumExtendedDynamicRangeColorComponentValue
         guard h.isFinite, h >= 1 else { return false }
-        let cap = tuning.safety * h
+        let cap = 0.95 * h
         let g = max(1, min(cap, requested, 5.0 / 3))
-        let curve = Shoulder(headroom: h, gain: g, gamma: tuning.gamma)
+        let curve = Shoulder(headroom: h, gain: g)
         if abs(g - gain) < 0.0001 && applied == curve { return true }
         let output: LUT
         if let curve {
