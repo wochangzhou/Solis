@@ -5,6 +5,12 @@ func calibratedWhite(_ target: Double) -> Double {
     min(target, 0.692 * target + 73.2)
 }
 
+func calibratedGain(base: Double) -> Double {
+    let target = min(1000, base * 5 / 3)
+    return max(1, calibratedWhite(target) / base)
+}
+
+// Keep the SDR gain below the knee, then map highlights linearly to (1, 1).
 struct Shoulder: Equatable {
     let k, knee, slope: Double
 

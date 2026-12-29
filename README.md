@@ -19,6 +19,8 @@ codesign --verify --strict build/Solis.app
 
 The build verifies the bundled upstream files and produces an ad hoc signed, unnotarized app. Quit any running copy before copying `build/Solis.app` to `/Applications`. Launch Solis and enable **Automatically adjust brightness** in macOS Displays settings. To start Solis at login, add it in System Settings → General → Login Items & Extensions.
 
+Run `bash Tests/check.sh` for offline checks. The script does not launch Solis or run the live display trial.
+
 ### Everyday use
 
 The settings window is in Chinese. Double-click Solis to open it. The status shows whether boosting is active, ambient light in lux and estimated SDR white in nits (system backlight reading × gain). **自动增亮** toggles automatic boosting and remembers your choice. Closing the window keeps the app running. **退出 Solis** quits it.
@@ -61,6 +63,8 @@ codesign --verify --strict build/Solis.app
 ```
 
 构建脚本会校验随附的上游文件，生成本机临时签名、未经公证的应用。先正常退出已运行的旧版，再将 `build/Solis.app` 复制到 `/Applications`。启动 Solis，并在 macOS 显示器设置中开启**自动调节亮度**。如需登录时启动，在系统设置 → 通用 → 登录项与扩展中添加 Solis。
+
+运行 `bash Tests/check.sh` 可执行离线检查。脚本不会启动 Solis 或运行实屏测试。
 
 ### 日常使用
 
