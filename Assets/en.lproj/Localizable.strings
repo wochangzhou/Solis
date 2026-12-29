@@ -22,4 +22,4 @@
 "changed" = "Display changed · Retrying";
 "noHeadroom" = "No EDR headroom available";
 "targetNits" = " · Target brightness %.0f nits";
-"targetHint" = "Target brightness uses the target gain. The multiplier shows the current gain as the display adjusts. Brightness is not measured.";
+"targetHint" = "Target brightness is the theoretical value before calibration, up to 1,000 nits. The multiplier shows the actual gain. Brightness is not measured.";

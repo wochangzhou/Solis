@@ -16,7 +16,7 @@ Solis runs locally, with no Dock icon, menu bar item, network requests or teleme
 
 ### Which Macs can use it?
 
-**1.8 · Build 22** uses ambient light, display limits and available HDR headroom to set a calibrated brightness target.
+**1.8.1 · Build 23** uses ambient light, display limits and available HDR headroom to adjust the display automatically.
 
 | Built-in Liquid Retina XDR display | Nominal SDR / peak HDR | Panel gain limit | Status |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ Solis gradually brightens the screen after one second above 5,000 lux. It reques
 
 Solis brightens everyday content while gradually compressing HDR highlights to preserve detail.
 
-**Target brightness** is the calibrated goal for the current lighting conditions. The **multiplier** shows how much boost Solis is applying right now. The target is not a measurement of screen output.
+**Target brightness** is the theoretical target before calibration, up to 1,000 nits. The **multiplier** shows how much boost Solis is applying right now. The target is not a measurement of screen output.
 
 ### Recovery and feedback
 
@@ -79,7 +79,7 @@ Solis 在本地后台运行，不显示 Dock 或菜单栏图标，不联网、�
 
 ### 适用机型
 
-**1.8 版 · 构建 22** 根据环境光、屏幕规格和可用 HDR 余量计算经校准的亮度目标。
+**1.8.1 版 · 构建 23** 根据环境光、屏幕规格和可用 HDR 余量自动调节屏幕亮度。
 
 | 内置 Liquid Retina XDR 屏幕 | 标称 SDR / HDR 峰值 | 面板增益上限 | 验证情况 |
 | --- | --- | --- | --- |
@@ -116,7 +116,7 @@ codesign --verify --deep --strict build/Solis.app
 
 Solis 提亮日常内容，同时平滑压缩 HDR 高光，尽量保留亮部细节。
 
-设置页的**目标亮度**表示当前光线下经校准的亮度目标。**倍率**表示 Solis 此刻实际施加的增益。目标亮度仅供参考，屏幕实际亮度未经仪器测量。
+设置页的**目标亮度**表示校准前的理论目标，最高为 1000 nits。**倍率**表示 Solis 此刻实际施加的增益。目标亮度仅供参考，屏幕实际亮度未经仪器测量。
 
 ### 恢复与反馈
 

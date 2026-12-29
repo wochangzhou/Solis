@@ -7,6 +7,11 @@ struct Adaptive {
     private var limit = 1.0
     private var dip: Double?
 
+    // Display only. Reuse the stabilized ceiling from the current sample.
+    func targetNits(_ fraction: Double, base: Double, brightnessLimit: Double) -> Double {
+        min(1000, base * min(brightnessLimit, 1 + fraction * (limit - 1)))
+    }
+
     mutating func target(
         _ fraction: Double, spec: PanelSpec, headroom: Double, now: Double, cap: Double
     ) -> Double {

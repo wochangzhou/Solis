@@ -331,7 +331,8 @@ let app = NSApplication.shared
             await releaseBoost()
             return
         }
-        targetNits = fraction > 0 ? min(1000, base * target) : nil
+        targetNits = fraction > 0
+            ? adaptive.targetNits(fraction, base: base, brightnessLimit: sample.limit) : nil
         if engine.gain <= 1 {
             if idleSince == nil { idleSince = now }
             if let since = idleSince, now - since >= 6 {
