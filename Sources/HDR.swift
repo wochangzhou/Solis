@@ -1,6 +1,6 @@
 import Foundation
 
-// Keep the SDR gain below the knee, then map highlights linearly to (1, 1).
+// Keep the SDR gain below the knee, then match its slope with a rational shoulder ending at (1, 1).
 struct Shoulder: Equatable {
     let k, knee, slope: Double
 
@@ -14,6 +14,9 @@ struct Shoulder: Equatable {
     }
 
     func factor(_ x: Double) -> Double {
-        x <= knee ? k : (1 - slope * (1 - x)) / x
+        if x <= knee { return k }
+        let t = (x - knee) / (1 - knee)
+        let a = slope / k
+        return (1 - slope * a * (1 - x) / (a + (1 - a) * t)) / x
     }
 }

@@ -24,9 +24,12 @@ for h in [1.01, 1.3, 1.6, 1.8, 2, 2.4, 8.0 / 3, 4, 8.102, 16, 512] {
             let x = Double(i) / 1023
             let y = x * c.factor(x)
             let t = max(0, (x - c.knee) / (1 - c.knee))
-            precondition(y > last && abs(y - (c.k * x - (c.k - 1) * t)) < 1e-10)
+            let a = c.slope / c.k
+            let white = c.k * c.knee
+            let expected = x <= c.knee ? c.k * x : white + (1 - white) * t / (a + (1 - a) * t)
+            precondition(y > last && abs(y - expected) < 1e-10)
             last = y
         }
     }
 }
-print("1100 ramps and 55 A curves OK")
+print("1100 ramps and 55 F curves OK")

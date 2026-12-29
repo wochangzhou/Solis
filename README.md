@@ -16,7 +16,7 @@ Solis runs locally, with no Dock icon, menu bar item, network requests or teleme
 
 ### Which Macs can use it?
 
-**1.5.3 · Build 19** uses E+ calibration automatically. Solis checks the display readings at runtime.
+**1.6 · Build 20** keeps the same brightness calibration and introduces a smoother transition into HDR highlights (curve F). Solis checks the display readings at runtime.
 
 | Built-in Liquid Retina XDR display | Nominal SDR / peak HDR | Panel gain ceiling before calibration | Status |
 | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ Solis 在本地后台运行，不显示 Dock 或菜单栏图标，不联网、�
 
 ### 适用机型
 
-**1.5.3 版 · 构建 19** 默认使用 E+ 校准。Solis 根据系统实际返回的屏幕规格判断是否启用增亮。
+**1.6 版 · 构建 20** 沿用原有亮度校准，采用 F 曲线，让画面从普通白色更平滑地过渡到 HDR 高光。Solis 根据系统实际返回的屏幕规格判断是否启用增亮。
 
 | 内置 Liquid Retina XDR 屏幕 | 标称 SDR / HDR 峰值 | 校准前的面板增益上限 | 验证情况 |
 | --- | --- | --- | --- |
