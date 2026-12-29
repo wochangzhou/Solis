@@ -1,5 +1,5 @@
-func calibratedGain(base: Double) -> Double {
-    let target = min(1000, base * 5 / 3)
+func calibratedGain(base: Double, spec: PanelSpec) -> Double {
+    let target = min(1000, spec == .sdr500 ? base * 2 : base * 5 / 3)
     return max(1, min(target, 0.692 * target + 73.2) / base)
 }
 

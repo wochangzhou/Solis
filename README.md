@@ -16,7 +16,7 @@ Solis runs locally, with no Dock icon, menu bar item, network requests or teleme
 
 ### Which Macs can use it?
 
-**1.8.1 · Build 23** uses ambient light, display limits and available HDR headroom to adjust the display automatically.
+**1.8.2 · Build 24** uses ambient light, display limits and available HDR headroom to adjust the display automatically. The calibration reference uses 2× the base reading on 500-nit panels and 5/3× on 600-nit panels, capped at 1,000 nits.
 
 | Built-in Liquid Retina XDR display | Nominal SDR / peak HDR | Panel gain limit | Status |
 | --- | --- | --- | --- |
@@ -79,7 +79,7 @@ Solis 在本地后台运行，不显示 Dock 或菜单栏图标，不联网、�
 
 ### 适用机型
 
-**1.8.1 版 · 构建 23** 根据环境光、屏幕规格和可用 HDR 余量自动调节屏幕亮度。
+**1.8.2 版 · 构建 24** 根据环境光、屏幕规格和可用 HDR 余量自动调节屏幕亮度。校准参考值按基础亮度读数计算，500 nits 面板乘以 2，600 nits 面板乘以 5/3，均以 1000 nits 为上限。
 
 | 内置 Liquid Retina XDR 屏幕 | 标称 SDR / HDR 峰值 | 面板增益上限 | 验证情况 |
 | --- | --- | --- | --- |
