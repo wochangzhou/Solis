@@ -49,13 +49,11 @@ This previews the automatic transition. A flashlight cannot reproduce daylight o
 
 ### What to expect outdoors
 
-Above 5,000 lux for one second, Solis gradually increases SDR brightness. At 8,000 lux it requests the full available boost. At or below 5,000 lux it fades back to normal. Low Power Mode, high thermal pressure or a system brightness cap below 1,000 nits disables boosting.
+Solis gradually brightens the screen after one second above 5,000 lux. It requests the full available boost at 8,000 lux and fades back to normal at 5,000 lux or below. Low Power Mode, high temperatures or a system brightness cap below 1,000 nits can prevent boosting.
 
-During boosting, **Target brightness** shows the E model’s SDR white target before calibration and ramping. The multiplier shows the E+ gain actually applied. The target can therefore differ from the base reading multiplied by the displayed gain. The 1,000-nit design target is not a measured output or a guarantee of sustained brightness.
+In a side-by-side comparison with an M5 Pro MacBook Pro, the calibrated version looked closer to Apple’s native outdoor brightness. Solis uses that calibration to keep everyday content readable while leaving room for bright details in HDR video.
 
-A small Metal window activates EDR. Solis uses up to 62.5% of current headroom for SDR at full boost and applies a 95% safety limit immediately before writing. Gain and white point use Gamma 2.2. A linear shoulder compresses highlights above the knee.
-
-**How E+ works.** E+ limits the boost to leave more room for HDR highlights. Both profiles use the same calibration as the comparison build. For a base reading P, the reference is `T = min(1000, P × 5/3)`. The calibrated ceiling is `min(T, 0.692 × T + 73.2)`, with gain never below 1×. The curve comes from visual comparisons. Values above a 400-nit reference are extrapolated.
+**Target brightness** is the goal for the current lighting conditions, up to 1,000 nits. The **multiplier** shows how much boost Solis is applying right now. The comparison was visual, and the target is not a measurement of screen output.
 
 ### Recovery and feedback
 
@@ -114,13 +112,11 @@ codesign --verify --deep --strict build/Solis.app
 
 ### 户外表现
 
-环境照度持续超过 5000 lux 满 1 秒后，Solis 开始渐进增亮。达到 8000 lux 时请求当前可用的最大增益，回落至 5000 lux 或以下时逐渐恢复。低电量模式、严重发热或系统亮度上限低于 1000 nits 时会停用增亮。
+环境照度超过 5000 lux 并持续 1 秒后，屏幕开始逐渐变亮。达到 8000 lux 时，Solis 会请求当前可用的最大增益。回落到 5000 lux 或以下时，屏幕逐渐恢复。低电量模式、严重发热或系统亮度上限低于 1000 nits 时会停用增亮。
 
-增亮时，设置页的**目标亮度**按 E 方案计算，表示校准和渐变前的 SDR 白亮度目标。倍率显示实际应用的 E+ 增益，因此基础读数乘以倍率可能与目标亮度不同。1000 nits 是设计目标，未经光学测量，不能保证持续达到。
+与搭载 M5 Pro 的 MacBook Pro 实机目视对比后，我们发现校准后的画面更接近原生户外增亮的观感。Solis 因此采用这套校准，让日常内容在阳光下更易读，同时为 HDR 视频保留高光细节。
 
-Solis 用微型 Metal 窗口激活 EDR。满档时以实时余量的 62.5% 作为 SDR 增益上限之一，写入前立即执行 95% 瞬态保护。增益与白点统一采用 Gamma 2.2，拐点以上线性压缩高光。
-
-**E+ 如何校准亮度？** E+ 限制额外增益，给 HDR 高光留出更多空间。两类屏幕均沿用对照版的同一条曲线。设基础读数为 P，先计算参考值 `T = min(1000, P × 5/3)`，再取校准上限 `min(T, 0.692 × T + 73.2)`，增益最低为 1 倍。曲线来自目视匹配，参考值超过 400 nits 的部分属于外推。
+设置页的**目标亮度**表示当前光线下希望达到的亮度，最高为 1000 nits。**倍率**表示 Solis 此刻实际施加的增益。目标亮度仅供参考，屏幕实际亮度未经仪器测量。
 
 ### 恢复与反馈
 
