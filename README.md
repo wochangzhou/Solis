@@ -16,7 +16,7 @@ Solis runs locally, with no Dock icon, menu bar item, network requests or teleme
 
 ### Which Macs can use it?
 
-**1.5.1 · Build 17** uses E+ calibration automatically. Solis checks the display readings at runtime.
+**1.5.2 · Build 18** uses E+ calibration automatically. Solis checks the display readings at runtime.
 
 | Built-in Liquid Retina XDR display | Nominal SDR / peak HDR | Panel gain ceiling before calibration | Status |
 | --- | --- | --- | --- |
@@ -51,11 +51,11 @@ This previews the automatic transition. A flashlight cannot reproduce daylight o
 
 Above 5,000 lux for one second, Solis gradually increases SDR brightness. At 8,000 lux it requests the full available boost. At or below 5,000 lux it fades back to normal. Low Power Mode, high thermal pressure or a system brightness cap below 1,000 nits disables boosting.
 
-Settings show ambient light and **estimated SDR white** (system backlight reading × gain). The 1,000-nit design target is not a measured output or a guarantee of sustained brightness.
+Settings show ambient light in lux and the active boost multiplier. The 1,000-nit design target is not a measured output or a guarantee of sustained brightness.
 
 A small Metal window activates EDR. Solis uses up to 62.5% of current headroom for SDR at full boost and applies a 95% safety limit immediately before writing. Gain and white point use Gamma 2.2. A linear shoulder compresses highlights above the knee.
 
-**How E+ works.** E+ limits the boost to leave more room for HDR highlights. Both profiles use the same calibration as the comparison build. For a base reading P, the reference is `T = min(1000, P × 5/3)`. The calibrated ceiling is `min(T, 0.692 × T + 73.2)`, with gain never below 1×. At full boost with sufficient headroom, a 600-nit base gives an estimated 765.2 nits and a 500-nit base gives about 650 nits. The curve comes from visual comparisons. Values above a 400-nit reference are extrapolated.
+**How E+ works.** E+ limits the boost to leave more room for HDR highlights. Both profiles use the same calibration as the comparison build. For a base reading P, the reference is `T = min(1000, P × 5/3)`. The calibrated ceiling is `min(T, 0.692 × T + 73.2)`, with gain never below 1×. The curve comes from visual comparisons. Values above a 400-nit reference are extrapolated.
 
 ### Recovery and feedback
 
@@ -81,7 +81,7 @@ Solis 在本地后台运行，不显示 Dock 或菜单栏图标，不联网、�
 
 ### 适用机型
 
-**1.5.1 版 · 构建 17** 默认使用 E+ 校准。Solis 根据系统实际返回的屏幕规格判断是否启用增亮。
+**1.5.2 版 · 构建 18** 默认使用 E+ 校准。Solis 根据系统实际返回的屏幕规格判断是否启用增亮。
 
 | 内置 Liquid Retina XDR 屏幕 | 标称 SDR / HDR 峰值 | 校准前的面板增益上限 | 验证情况 |
 | --- | --- | --- | --- |
@@ -116,11 +116,11 @@ codesign --verify --deep --strict build/Solis.app
 
 环境照度持续超过 5000 lux 满 1 秒后，Solis 开始渐进增亮。达到 8000 lux 时请求当前可用的最大增益，回落至 5000 lux 或以下时逐渐恢复。低电量模式、严重发热或系统亮度上限低于 1000 nits 时会停用增亮。
 
-设置页显示环境照度和**估算 SDR 白亮度**（系统背光读数 × 增益）。1000 nits 是设计目标，未经光学测量，不能保证持续达到。
+设置页显示环境照度（lux）和当前增亮倍率。1000 nits 是设计目标，未经光学测量，不能保证持续达到。
 
 Solis 用微型 Metal 窗口激活 EDR。满档时以实时余量的 62.5% 作为 SDR 增益上限之一，写入前立即执行 95% 瞬态保护。增益与白点统一采用 Gamma 2.2，拐点以上线性压缩高光。
 
-**E+ 如何校准亮度？** E+ 限制额外增益，给 HDR 高光留出更多空间。两类屏幕均沿用对照版的同一条曲线。设基础读数为 P，先计算参考值 `T = min(1000, P × 5/3)`，再取校准上限 `min(T, 0.692 × T + 73.2)`，增益最低为 1 倍。余量充足且满档时，基础读数为 600 nits 时估算约为 765.2 nits，500 nits 时约为 650 nits。曲线来自目视匹配，参考值超过 400 nits 的部分属于外推。
+**E+ 如何校准亮度？** E+ 限制额外增益，给 HDR 高光留出更多空间。两类屏幕均沿用对照版的同一条曲线。设基础读数为 P，先计算参考值 `T = min(1000, P × 5/3)`，再取校准上限 `min(T, 0.692 × T + 73.2)`，增益最低为 1 倍。曲线来自目视匹配，参考值超过 400 nits 的部分属于外推。
 
 ### 恢复与反馈
 

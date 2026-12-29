@@ -30,12 +30,12 @@ func brightnessLimit() -> Double {
 
 actor Sensors {
     static let shared = Sensors()
-    func sample(visible: Bool, active: Bool) -> (
+    func sample(active: Bool) -> (
         lux: Double, base: Double, spec: PanelSpec?, hasBrightness: Bool, limit: Double
     ) {
         let lux = reading("AggregatedLux")
         let check = active || (lux > 5000 && lux < 200000)
-        let base = visible || check ? reading("NitsPhysical") : Double.nan
+        let base = check ? reading("NitsPhysical") : Double.nan
         return (
             lux, base, check ? eligiblePanel() : nil, check && reading("DisplayServicesBrightness").isFinite,
             check ? brightnessLimit() : 1

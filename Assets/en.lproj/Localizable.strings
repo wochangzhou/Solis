@@ -1,7 +1,6 @@
 "toggle" = "Automatic Boost";
 "settings" = "Solis Settings";
 "title" = "Outdoor Boost for Built-in Display";
-"tooltip" = "Ambient light and estimated SDR white brightness. The estimate is the system backlight reading multiplied by the Solis gain.";
 "hint" = "Runs in the background. Double-click Solis to reopen.";
 "login" = "Login Items…";
 "quit" = "Quit Solis";
@@ -9,7 +8,6 @@
 "idle" = "Idle · System brightness";
 "waiting" = "Waiting to boost";
 "lux" = "Ambient %.0f lux";
-"estimate" = "   ·   Est. %.0f nits";
 "conflict" = "Display changed · Control released";
 "retry" = "Retrying display restoration";
 "cancelQuit" = "Quit canceled · Retrying display restoration";

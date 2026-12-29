@@ -19,7 +19,6 @@ let app = NSApplication.shared
     var timer: Timer?
     var cycle: Task<Void, Never>?
     var quitting = false
-    var whiteBase = Double.nan
     var previous = ProcessInfo.processInfo.systemUptime
     var pauses = Set<String>()
     var wakeCheck: Timer?
@@ -90,7 +89,6 @@ let app = NSApplication.shared
             put(status, 163, 20, 86, 295)
             metrics.font = .monospacedDigitSystemFont(ofSize: 13, weight: .regular)
             metrics.textColor = .secondaryLabelColor
-            metrics.toolTip = NSLocalizedString("tooltip", comment: "")
             put(metrics, 140, 20, 86, 295)
             toggle.target = self
             toggle.action = #selector(change)
@@ -125,11 +123,7 @@ let app = NSApplication.shared
             metrics.stringValue = ""
             return
         }
-        let white = whiteBase * engine.gain
         metrics.stringValue = String(format: NSLocalizedString("lux", comment: ""), lux)
-        if white.isFinite, white > 0, !blocked, !engine.conflict {
-            metrics.stringValue += String(format: NSLocalizedString("estimate", comment: ""), white)
-        }
     }
     @objc func loginSettings() { SMAppService.openSystemSettingsLoginItems() }
     var showingSettings: Bool { settings?.isVisible == true && settings?.isMiniaturized == false }
@@ -245,11 +239,9 @@ let app = NSApplication.shared
         let now = ProcessInfo.processInfo.systemUptime
         let dt = now - previous
         previous = now
-        let visible = showingSettings
-        let sample = await Sensors.shared.sample(visible: visible, active: engine.hasSession)
+        let sample = await Sensors.shared.sample(active: engine.hasSession)
         guard !Task.isCancelled else { return }
         lux = sample.lux
-        whiteBase = sample.base
         guard lux.isFinite, lux >= 0, lux < 200000 else {
             message = NSLocalizedString("waitLux", comment: "")
             schedule(3)
