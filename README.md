@@ -16,7 +16,7 @@ Solis runs locally, with no Dock icon, menu bar item, network requests or teleme
 
 ### Which Macs can use it?
 
-**1.8.2 · Build 24** uses ambient light, display limits and available HDR headroom to adjust the display automatically. The calibration reference uses 2× the base reading on 500-nit panels and 5/3× on 600-nit panels, capped at 1,000 nits.
+**1.8.3 · Build 25** uses ambient light, display limits and available HDR headroom to adjust the display automatically. The calibration reference uses 2× the base reading on 500-nit panels and 5/3× on 600-nit panels, capped at 1,000 nits.
 
 | Built-in Liquid Retina XDR display | Nominal SDR / peak HDR | Panel gain limit | Status |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ This previews the automatic transition. A flashlight cannot reproduce daylight o
 
 ### What to expect outdoors
 
-Solis gradually brightens the screen after one second above 5,000 lux. It requests the full available boost at 8,000 lux and fades back to normal at 5,000 lux or below. Low Power Mode, high temperatures or a system brightness cap below 1,000 nits can prevent boosting.
+Solis gradually brightens the screen after one second above 5,000 lux. It requests the full available boost at 8,000 lux and fades back to normal at 5,000 lux or below. To avoid repeated starts near the threshold, Solis keeps the session open until light drops to 4,500 lux or below and the fade finishes. Low Power Mode, high temperatures or a system brightness cap below 1,000 nits can prevent boosting.
 
 Solis brightens everyday content while gradually compressing HDR highlights to preserve detail.
 
@@ -79,7 +79,7 @@ Solis 在本地后台运行，不显示 Dock 或菜单栏图标，不联网、�
 
 ### 适用机型
 
-**1.8.2 版 · 构建 24** 根据环境光、屏幕规格和可用 HDR 余量自动调节屏幕亮度。校准参考值按基础亮度读数计算，500 nits 面板乘以 2，600 nits 面板乘以 5/3，均以 1000 nits 为上限。
+**1.8.3 版 · 构建 25** 根据环境光、屏幕规格和可用 HDR 余量自动调节屏幕亮度。校准参考值按基础亮度读数计算，500 nits 面板乘以 2，600 nits 面板乘以 5/3，均以 1000 nits 为上限。
 
 | 内置 Liquid Retina XDR 屏幕 | 标称 SDR / HDR 峰值 | 面板增益上限 | 验证情况 |
 | --- | --- | --- | --- |
@@ -112,7 +112,7 @@ codesign --verify --deep --strict build/Solis.app
 
 ### 户外表现
 
-环境照度超过 5000 lux 并持续 1 秒后，屏幕开始逐渐变亮。达到 8000 lux 时，Solis 会请求当前可用的最大增益。回落到 5000 lux 或以下时，屏幕逐渐恢复。低电量模式、严重发热或系统亮度上限低于 1000 nits 时会停用增亮。
+环境照度超过 5000 lux 并持续 1 秒后，屏幕开始逐渐变亮。达到 8000 lux 时，Solis 会请求当前可用的最大增益。回落到 5000 lux 或以下时，屏幕逐渐恢复。为避免在临界点反复启停，Solis 会保留增亮会话，直到照度降至 4500 lux 或以下且渐退完成。低电量模式、严重发热或系统亮度上限低于 1000 nits 时会停用增亮。
 
 Solis 提亮日常内容，同时平滑压缩 HDR 高光，尽量保留亮部细节。
 

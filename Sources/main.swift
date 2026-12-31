@@ -17,6 +17,7 @@ let app = NSApplication.shared
     var adaptive = Adaptive()
     var targetNits: Double?
     var idleSince: Double?
+    var ramping = false
     var timer: Timer?
     var cycle: Task<Void, Never>?
     var quitting = false
@@ -173,6 +174,7 @@ let app = NSApplication.shared
         RunLoop.main.add(t, forMode: .common)
     }
     func releaseBoost() async {
+        ramping = false
         idleSince = nil
         targetNits = nil
         adaptive = Adaptive()
@@ -262,7 +264,7 @@ let app = NSApplication.shared
             return
         }
         if dt > 5 { policy = Policy() }
-        let fraction = policy.fraction(lux, now)
+        let fraction = policy.fraction(lux, now, hasSession: engine.hasSession)
         if fraction == 0 && !engine.hasSession {
             schedule(lux > 5000 ? 0.5 : 2)
             return
@@ -317,8 +319,8 @@ let app = NSApplication.shared
         let gain = adaptive.target(fraction, spec: spec, headroom: headroom, now: now,
             cap: calibratedGain(base: base, spec: spec))
         let target = min(sample.limit, gain)
-        let next = Policy.ramp(engine.gain, target, dt)
-        if next <= 1 && fraction == 0 {
+        let next = Policy.ramp(engine.gain, target, dt, continuing: ramping)
+        if next <= 1 && fraction == 0 && !policy.active {
             schedule(2)
             await releaseBoost()
             return
@@ -333,7 +335,7 @@ let app = NSApplication.shared
         }
         targetNits = fraction > 0
             ? adaptive.targetNits(fraction, base: base, brightnessLimit: sample.limit) : nil
-        if engine.gain <= 1 {
+        if engine.gain <= 1 && fraction > 0 {
             if idleSince == nil { idleSince = now }
             if let since = idleSince, now - since >= 6 {
                 message = NSLocalizedString("noHeadroom", comment: "")
@@ -344,7 +346,8 @@ let app = NSApplication.shared
         } else {
             idleSince = nil
         }
-        schedule(abs(engine.gain - old) > 0.0001 ? 0.12 : 0.6)
+        ramping = abs(engine.gain - old) > 0.0001 && abs(engine.gain - target) > 0.0001
+        schedule(ramping ? 0.12 : 0.6)
     }
 }
 if NSRunningApplication.runningApplications(withBundleIdentifier: "local.wochang.Solis").contains(where: {
